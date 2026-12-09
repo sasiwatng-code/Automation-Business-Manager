@@ -2,8 +2,9 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#2563eb"><link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" id="metaThemeColor" content="#2563eb">
+<script>(function(){try{var t=localStorage.getItem('abm_theme');if(t==='dark'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');var m=document.getElementById('metaThemeColor');if(m)m.content='#0f172a';}}catch(e){}})();</script><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ABM">
 <title>Automation Business Manager</title>
@@ -12,13 +13,30 @@
   --bg:#f5f7fb; --card:#fff; --line:#e5e7eb; --text:#1f2937; --muted:#6b7280;
   --primary:#2563eb; --primary2:#1d4ed8; --danger:#dc2626; --ok:#059669; --warn:#d97706;
   --sidebar:#111827; --sidebar2:#1f2937; --shadow:0 8px 30px rgba(15,23,42,.07);
+  --soft:#f9fafb; --input-bg:#fff; --input-line:#d1d5db;
+  --alert-bg:#eff6ff; --alert-line:#bfdbfe; --alert-text:#1e40af;
+  --notice-bg:#fffbeb; --notice-line:#fde68a; --notice-text:#92400e;
+  --badge-bg:#eef2ff; --badge-text:#3730a3; --star-row:#fffbeb;
+}
+html.dark{
+  --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#f1f5f9; --muted:#94a3b8;
+  --primary:#3b82f6; --primary2:#2563eb; --danger:#ef4444; --ok:#10b981; --warn:#f59e0b;
+  --sidebar:#090d16; --sidebar2:#1e293b; --shadow:0 8px 30px rgba(0,0,0,.35);
+  --soft:#162032; --input-bg:#0f172a; --input-line:#475569;
+  --alert-bg:#172554; --alert-line:#1e40af; --alert-text:#bfdbfe;
+  --notice-bg:#451a03; --notice-line:#92400e; --notice-text:#fde68a;
+  --badge-bg:#312e81; --badge-text:#c7d2fe; --star-row:rgba(245,158,11,.13);
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:Segoe UI,Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
-button,input,select,textarea{font:inherit}
-button{cursor:pointer}
-.app{display:flex;min-height:100vh}
-.sidebar{width:240px;background:var(--sidebar);color:#fff;padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+body{margin:0;font-family:Segoe UI,Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:var(--primary)}
+.app{display:flex;min-height:100vh;min-height:100dvh}
+.sidebar{width:240px;background:var(--sidebar);color:#fff;padding:18px 14px;position:sticky;top:0;height:100vh;height:100dvh;overflow:auto;overscroll-behavior:contain;flex-shrink:0}
+.sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:29}
+.sidebar-backdrop.open{display:block}
 .brand{font-weight:800;font-size:18px;padding:7px 10px 18px}
 .brand small{display:block;color:#9ca3af;font-size:11px;font-weight:400;margin-top:4px}
 .nav{display:flex;flex-direction:column;gap:5px}
@@ -26,9 +44,9 @@ button{cursor:pointer}
 .nav button:hover,.nav button.active{background:var(--sidebar2);color:#fff}
 .nav .group{font-size:11px;color:#6b7280;text-transform:uppercase;margin:14px 10px 4px}
 .main{flex:1;min-width:0}
-.topbar{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:3}
-.topbar .title{font-size:19px;font-weight:700}
-.top-actions{display:flex;gap:8px;align-items:center}
+.topbar{height:60px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:3;gap:8px}
+.topbar .title{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;gap:8px;align-items:center;flex-shrink:0}
 .content{padding:22px;max-width:1500px;margin:auto}
 .page{display:none}
 .page.active{display:block}
@@ -39,83 +57,117 @@ button{cursor:pointer}
 .stat .hint{font-size:12px;color:var(--muted);margin-top:4px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .toolbar .spacer{flex:1}
-.btn{border:1px solid var(--line);background:#fff;padding:8px 12px;border-radius:9px}
-.btn:hover{background:#f9fafb}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.btn:hover{background:var(--soft)}
 .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
 .btn.primary:hover{background:var(--primary2)}
 .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
 .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
 .btn.warn{background:var(--warn);border-color:var(--warn);color:#fff}
-.btn.sm{padding:5px 8px;font-size:12px}
-input,select,textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:9px 10px;background:#fff}
+.btn.sm{padding:5px 9px;font-size:12px}
+input,select,textarea{width:100%;border:1px solid var(--input-line);border-radius:8px;padding:9px 10px;background:var(--input-bg);color:var(--text)}
 textarea{min-height:90px;resize:vertical}
 label{display:block;font-size:12px;font-weight:650;margin-bottom:5px}
 .form-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
 .col-12{grid-column:span 12}.col-9{grid-column:span 9}.col-8{grid-column:span 8}.col-6{grid-column:span 6}.col-4{grid-column:span 4}.col-3{grid-column:span 3}.col-2{grid-column:span 2}
 .section-title{font-weight:750;margin:18px 0 10px;font-size:15px}
-.table-wrap{overflow:auto}
+.table-wrap{overflow:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{background:#f9fafb;text-align:left;white-space:nowrap}
+th{background:var(--soft);text-align:left;white-space:nowrap}
 .num{text-align:right}
-.badge{display:inline-flex;padding:3px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px}
+.badge{display:inline-flex;padding:3px 8px;border-radius:999px;background:var(--badge-bg);color:var(--badge-text);font-size:11px;white-space:nowrap}
 .badge.ok{background:#ecfdf5;color:#047857}.badge.warn{background:#fffbeb;color:#b45309}.badge.danger{background:#fef2f2;color:#b91c1c}
+html.dark .badge.ok{background:#064e3b;color:#a7f3d0}
+html.dark .badge.warn{background:#451a03;color:#fde68a}
+html.dark .badge.danger{background:#450a0a;color:#fecaca}
+.starred-row{background:var(--star-row)}
 .muted{color:var(--muted)}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
-.quick button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:15px;text-align:left}
+.quick button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:15px;text-align:left}
+.quick button:hover{background:var(--soft)}
 .quick button strong{display:block;margin-bottom:3px}
 .list-actions{display:flex;gap:5px;flex-wrap:wrap}
 .empty{text-align:center;color:var(--muted);padding:25px}
-.alert{padding:11px 13px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12px}
-.notice{padding:11px 13px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px}
-.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.48);display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+.alert{padding:11px 13px;border-radius:10px;background:var(--alert-bg);border:1px solid var(--alert-line);color:var(--alert-text);font-size:12px}
+.notice{padding:11px 13px;border-radius:10px;background:var(--notice-bg);border:1px solid var(--notice-line);color:var(--notice-text);font-size:12px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.58);display:none;align-items:center;justify-content:center;padding:18px;z-index:40}
 .modal-backdrop.show{display:flex}
-.modal{background:#fff;width:min(1050px,100%);max-height:92vh;overflow:auto;border-radius:15px;box-shadow:0 30px 80px rgba(0,0,0,.25)}
-.modal-head{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:1}
-.modal-head h3{margin:0}
+.modal{background:var(--card);color:var(--text);width:min(1050px,100%);max-height:92vh;max-height:92dvh;overflow:auto;border-radius:15px;box-shadow:0 30px 80px rgba(0,0,0,.35);border:1px solid var(--line)}
+.modal-head{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--card);z-index:2;gap:8px}
+.modal-head h3{margin:0;font-size:17px}
 .modal-body{padding:18px}
-.modal-foot{padding:14px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:0;background:#fff}
-.close{border:0;background:transparent;font-size:22px;color:#6b7280}
+.modal-foot{padding:14px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--card);z-index:2}
+.close{border:0;background:transparent;font-size:24px;line-height:1;color:var(--muted);padding:4px 8px}
 .item-table input{min-width:90px}.item-table textarea{min-width:150px;min-height:56px}.doc-print{min-height:257mm;display:flex;flex-direction:column}.doc-print-main{flex:0 0 auto}.doc-print-footer{margin-top:auto}.doc-sign{display:flex;justify-content:space-between;margin-top:55px;text-align:center;page-break-inside:avoid}.doc-sign>div{width:42%}
 .row-add{display:flex;gap:7px;align-items:end;margin-top:10px}
 .summary-box{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
-.summary-box .x{padding:10px;background:#f9fafb;border:1px solid var(--line);border-radius:9px}
+.summary-box .x{padding:10px;background:var(--soft);border:1px solid var(--line);border-radius:9px}
 .kpi{font-size:19px;font-weight:800}
 .right{text-align:right}
 .mobile-menu{display:none}
+.mobile-bottom-nav{display:none}
 .pill-switch{display:flex;gap:5px;flex-wrap:wrap}
-.pill-switch button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 10px;font-size:12px}
-.pill-switch button.active{background:#111827;color:#fff;border-color:#111827}
+.pill-switch button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:7px 10px;font-size:12px}
+.pill-switch button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
 .small{font-size:11px}
 .chart{height:250px;display:flex;align-items:end;gap:8px;padding:20px 8px 25px;border-bottom:1px solid var(--line)}
-.bar{flex:1;min-width:12px;background:#2563eb;border-radius:7px 7px 0 0;position:relative}
+.bar{flex:1;min-width:12px;background:var(--primary);border-radius:7px 7px 0 0;position:relative}
 .bar span{position:absolute;bottom:-21px;width:100%;text-align:center;font-size:10px;color:var(--muted)}
+.boq-group-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.search-select{display:flex;flex-direction:column;gap:4px}.search-select input{width:100%}.search-select select{width:100%}
+#syncPill.ok{background:#ecfdf5;color:#047857;border-color:#a7f3d0}#syncPill.warn{background:#fffbeb;color:#b45309;border-color:#fde68a}#syncPill.danger{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+html.dark #syncPill.ok{background:#064e3b;color:#a7f3d0;border-color:#059669}
+html.dark #syncPill.warn{background:#451a03;color:#fde68a;border-color:#d97706}
+html.dark #syncPill.danger{background:#450a0a;color:#fecaca;border-color:#dc2626}
 @media(max-width:1100px){
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:800px){
-  .sidebar{display:none;position:fixed;z-index:30;left:0;top:0}
+  .sidebar{display:none;position:fixed;z-index:30;left:0;top:0;width:265px;box-shadow:8px 0 30px rgba(0,0,0,.35)}
   .sidebar.open{display:block}
-  .mobile-menu{display:block}
-  .content{padding:14px}
+  .mobile-menu{display:inline-flex}
+  .content{padding:12px 12px 84px}
   .grid-2{grid-template-columns:1fr}
   .col-9,.col-8,.col-6,.col-4,.col-3,.col-2{grid-column:span 12}
-  .cards{grid-template-columns:1fr 1fr}
-  .topbar{padding:0 12px}
+  .cards{grid-template-columns:1fr 1fr;gap:10px}
+  .stat .value{font-size:22px}
+  .topbar{padding:0 12px;height:56px}
+  .topbar .title{font-size:16px}
+  .hide-mobile{display:none!important}
+  .toolbar input,.toolbar select{max-width:100%!important}
+  .btn{min-height:38px}
+  .btn.sm{min-height:34px;padding:6px 10px}
+  input,select,textarea{font-size:16px}
+  .summary-box{grid-template-columns:1fr 1fr}
+  .modal-backdrop{padding:8px}
+  .modal{max-height:95dvh;border-radius:13px}
+  .modal-head,.modal-body,.modal-foot{padding:12px 14px}
+  .mobile-bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:25;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));justify-content:space-around;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+  .mobile-bottom-nav button{border:0;background:transparent;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px;border-radius:8px;min-width:56px}
+  .mobile-bottom-nav button.active{color:var(--primary);font-weight:700}
+  .mobile-bottom-nav button span.ico{font-size:18px;line-height:1}
 }
 @media(max-width:520px){
-  .cards,.quick{grid-template-columns:1fr}
+  .cards,.quick,.summary-box{grid-template-columns:1fr}
+  .toolbar{gap:6px}
+  .toolbar>*{flex:1 1 auto}
+  .toolbar input,.toolbar select{flex:1 1 100%}
+  .toolbar .spacer{display:none}
 }
 @media print{
-  body{background:#fff}.sidebar,.topbar,.no-print{display:none!important}.content{padding:0;max-width:none}
+  html,html.dark,body{background:#fff!important;color:#111!important}
+  .sidebar,.sidebar-backdrop,.topbar,.mobile-bottom-nav,.no-print{display:none!important}
+  .content{padding:0;max-width:none}
   .print-area{display:block!important}
 }
-.search-select{display:flex;flex-direction:column;gap:4px}.search-select input{width:100%}.search-select select{width:100%}body{overscroll-behavior-y:none}#syncPill.ok{background:#ecfdf5;color:#047857;border-color:#a7f3d0}#syncPill.warn{background:#fffbeb;color:#b45309;border-color:#fde68a}#syncPill.danger{background:#fef2f2;color:#b91c1c;border-color:#fecaca}</style>
+</style>
 </head>
 <body>
 <div class="app">
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
   <aside class="sidebar" id="sidebar">
     <div class="brand">Automation Business Manager<small>PWA • Google Sheet Sync v4.5</small></div>
     <div class="nav">
@@ -152,8 +204,9 @@ th{background:#f9fafb;text-align:left;white-space:nowrap}
         <div class="title" id="pageTitle">Dashboard</div>
       </div>
       <div class="top-actions">
-        <span class="muted small">ปี <span id="topYear"></span></span>
-        <button id="syncPill" class="btn sm" onclick="syncPillClick()">☁</button><button id="installBtn" class="btn sm primary" style="display:none" onclick="installApp()">ติดตั้งแอป</button><button class="btn sm" onclick="quickBackup()">Backup JSON</button>
+        <span class="muted small hide-mobile">ปี <span id="topYear"></span></span>
+        <button id="themeBtn" class="btn sm" onclick="toggleTheme()" title="สลับโหมดมืด/สว่าง">🌙</button>
+        <button id="syncPill" class="btn sm" onclick="syncPillClick()">☁</button><button id="installBtn" class="btn sm primary" style="display:none" onclick="installApp()">ติดตั้งแอป</button><button class="btn sm hide-mobile" onclick="quickBackup()">Backup JSON</button>
       </div>
     </header>
 
@@ -203,6 +256,7 @@ th{background:#f9fafb;text-align:left;white-space:nowrap}
             <option value="">การเงิน: ทั้งหมด</option><option value="unpaid">ยังไม่ชำระ</option><option value="partial">ชำระบางส่วน</option><option value="paid">ชำระครบ</option><option value="ongoing">รับเงินต่อเนื่อง (ไม่มีใบเรียกเก็บ)</option><option value="waiting">รออนุมัติ/ร่าง (ยังไม่เรียกเก็บ)</option><option value="cancelled">งานยกเลิก</option>
           </select>
           <select id="jobIncomeFilter" style="max-width:190px" onchange="renderJobs()"><option value="">ประเภทเงินได้: ทั้งหมด</option><option>40(1)</option><option>40(2)</option><option>40(3)</option><option>40(4)</option><option>40(5)</option><option>40(6)</option><option>40(7)</option><option>40(8)</option></select>
+          <button id="jobStarFilterBtn" class="btn sm" type="button" onclick="toggleJobStarFilter()" title="แสดงเฉพาะงานที่ติดดาว">☆ เฉพาะติดดาว</button>
           <span class="spacer"></span><button class="btn primary" onclick="openJobModal()">＋ เพิ่ม JOB</button>
         </div>
         <div class="card table-wrap"><table><thead><tr><th>JOB</th><th>งาน</th><th>ลูกค้า</th><th>ประเภทเงินได้</th><th>หัก ณ ที่จ่าย</th><th>สถานะงาน</th><th class="num">มูลค่างาน</th><th class="num">ค้างรับ</th><th>สถานะการเงิน</th><th></th></tr></thead><tbody id="jobsTable"></tbody></table></div>
@@ -271,10 +325,14 @@ th{background:#f9fafb;text-align:left;white-space:nowrap}
       <!-- BOQ -->
       <div class="page" id="page-boq">
         <div class="toolbar">
-          <select id="boqJobFilter" style="max-width:340px" onchange="renderBOQ()"><option value="">ทั้งหมด</option></select>
+          <select id="boqJobFilter" style="max-width:300px" onchange="renderBOQ()"><option value="">ทั้งหมด</option></select>
+          <button class="btn sm" type="button" onclick="boqSelectAll()">☑ เลือกทั้งหมด</button>
+          <button class="btn sm" type="button" onclick="boqClearSelection()">☐ ยกเลิกทั้งหมด</button>
+          <span id="boqSelectedBadge" class="badge">ไม่ได้เลือกรายการ</span>
           <span class="spacer"></span>
           <button class="btn" onclick="printBOQFromFilter('internal')">พิมพ์ BOQ ภายใน</button>
           <button class="btn" onclick="printBOQFromFilter('purchase')">พิมพ์ BOQ จัดซื้อ</button>
+          <button class="btn ok" onclick="openBOQExportModal()">ส่งออก Excel / Sheet</button>
           <button class="btn primary" onclick="openBOQModal()">＋ เพิ่ม BOQ</button>
         </div>
         <div id="boqSummary" class="summary-box"></div>
@@ -421,6 +479,13 @@ th{background:#f9fafb;text-align:left;white-space:nowrap}
     </section>
   </main>
 </div>
+<nav class="mobile-bottom-nav no-print" id="mobileBottomNav">
+  <button data-page="dashboard" onclick="setPage('dashboard')"><span class="ico">📊</span><span>ภาพรวม</span></button>
+  <button data-page="jobs" onclick="setPage('jobs')"><span class="ico">💼</span><span>JOB</span></button>
+  <button data-page="quotations" onclick="setPage('quotations')"><span class="ico">📄</span><span>QT</span></button>
+  <button data-page="boq" onclick="setPage('boq')"><span class="ico">📦</span><span>BOQ</span></button>
+  <button onclick="toggleSidebar()"><span class="ico">☰</span><span>เมนู</span></button>
+</nav>
 
 <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)">
   <div class="modal" id="modal">
@@ -519,16 +584,34 @@ function nextJobNo(date=today()){
   return `JOB-${y}-${String(max+1).padStart(4,'0')}`;
 }
 function setPage(page){
+  if(!PAGES[page]) page='dashboard';
   currentPage=page;
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
   document.getElementById('page-'+page)?.classList.add('active');
-  document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
+  document.querySelectorAll('.nav button, .mobile-bottom-nav button[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
   document.getElementById('pageTitle').textContent=PAGES[page]||page;
-  document.getElementById('sidebar')?.classList.remove('open');
+  toggleSidebar(false);
   renderPage(page);
 }
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
-function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open')}
+function toggleSidebar(force){
+  const sb=document.getElementById('sidebar'),bd=document.getElementById('sidebarBackdrop');
+  const open=typeof force==='boolean'?force:!sb.classList.contains('open');
+  sb.classList.toggle('open',open);
+  if(bd)bd.classList.toggle('open',open);
+}
+function applyTheme(dark){
+  document.documentElement.classList.toggle('dark',!!dark);
+  const btn=document.getElementById('themeBtn');
+  if(btn){btn.textContent=dark?'☀️':'🌙';btn.title=dark?'สลับเป็นโหมดสว่าง':'สลับเป็นโหมดมืด'}
+  const meta=document.getElementById('metaThemeColor');
+  if(meta)meta.content=dark?'#0f172a':'#2563eb';
+}
+function toggleTheme(){
+  const next=!document.documentElement.classList.contains('dark');
+  try{localStorage.setItem('abm_theme',next?'dark':'light')}catch(e){}
+  applyTheme(next);
+}
 function renderPage(page){
   const fn={dashboard:renderDashboard,jobs:renderJobs,customers:renderCustomers,suppliers:renderSuppliers,products:renderProducts,
     quotations:()=>renderDocuments('QT'),invoices:()=>renderDocuments('IV'),billings:()=>renderDocuments('BL'),receipts:()=>renderDocuments('RE'),
@@ -540,15 +623,18 @@ function refreshAll(){ document.getElementById('topYear').textContent=new Date()
 function options(arr, value, labelFn){
   return arr.map(x=>`<option value="${esc(x.id)}" ${x.id===value?'selected':''}>${esc(labelFn(x))}</option>`).join('');
 }
+function sortedJobs(list=db.jobs){
+  return [...list].sort((a,b)=>(b.starred?1:0)-(a.starred?1:0));
+}
 function jobOptions(value, includeBlank=true){
   return (includeBlank?'<option value="">-- เลือก JOB --</option>':'')+
-    db.jobs.map(j=>`<option value="${j.id}" ${j.id===value?'selected':''}>${esc(j.jobNo+' • '+j.title)}</option>`).join('');
+    sortedJobs().map(j=>`<option value="${j.id}" ${j.id===value?'selected':''}>${j.starred?'★ ':''}${esc(j.jobNo+' • '+j.title)}</option>`).join('');
 }
 function filterJobSelect(id,q){
   const sel=document.getElementById(id);if(!sel)return;
   const query=String(q||'').trim().toLowerCase(); const current=sel.value;
-  const jobs=db.jobs.filter(j=>!query||`${j.jobNo||''} ${j.title||''} ${customerName(j.customerId)}`.toLowerCase().includes(query));
-  sel.innerHTML='<option value="">-- เลือก JOB --</option>'+jobs.map(j=>`<option value="${j.id}">${esc(j.jobNo+' • '+j.title)}</option>`).join('');
+  const jobs=sortedJobs(db.jobs.filter(j=>!query||`${j.jobNo||''} ${j.title||''} ${customerName(j.customerId)}`.toLowerCase().includes(query)));
+  sel.innerHTML='<option value="">-- เลือก JOB --</option>'+jobs.map(j=>`<option value="${j.id}">${j.starred?'★ ':''}${esc(j.jobNo+' • '+j.title)}</option>`).join('');
   if(jobs.some(j=>j.id===current))sel.value=current;
 }
 function searchableJobBlock(id,value){return `<div class="search-select"><input id="${id}Search" placeholder="พิมพ์ค้นหา JOB..." oninput="filterJobSelect('${id}',this.value)" autocomplete="off"><select id="${id}">${jobOptions(value)}</select></div>`}
@@ -650,8 +736,9 @@ function refreshJobContacts(){
   document.getElementById('fJobContact').innerHTML='<option value="">-- ผู้ติดต่อ --</option>'+db.contacts.filter(c=>c.customerId===cid).map(c=>`<option value="${c.id}">${esc(c.name+' • '+(c.phone||''))}</option>`).join('');
 }
 function saveJob(id){
+  const old=db.jobs.find(a=>a.id===id);
   const x={id:id||uid('JOB'),jobNo:v('fJobNo'),date:v('fJobDate')||today(),status:v('fJobStatus'),incomeType:v('fIncomeType'),
-    customerId:v('fJobCustomer'),contactId:v('fJobContact'),title:v('fJobTitle'),driveUrl:v('fJobDriveUrl'),withholdingEnabled:v('fJobWht')==='1',withholdingRate:Number(v('fJobWhtRate')||0),recurring:v('fJobRecurring')==='1',notes:v('fJobNote')};
+    customerId:v('fJobCustomer'),contactId:v('fJobContact'),title:v('fJobTitle'),driveUrl:v('fJobDriveUrl'),withholdingEnabled:v('fJobWht')==='1',withholdingRate:Number(v('fJobWhtRate')||0),recurring:v('fJobRecurring')==='1',notes:v('fJobNote'),starred:!!old?.starred};
   if(!x.title.trim()){alert('กรุณาใส่ชื่องาน');return}
   const duplicate=db.jobs.find(a=>a.jobNo===x.jobNo && a.id!==x.id);
   if(duplicate){alert(`เลข JOB ${x.jobNo} มีอยู่แล้ว กรุณาใช้เลข JOB อื่น`);return}
@@ -695,11 +782,26 @@ function jobFinancial(jobId){
   return {total,received,wht,cash,receivable,outstanding,status,label,baseDocs};
 }
 function financeBadge(f){const c=(f.status==='paid'||(f.status==='ongoing'&&f.received>0))?'ok':f.status==='partial'?'warn':f.status==='ongoing'?'':(f.status==='waiting'||f.status==='cancelled')?'':'danger';return `<span class="badge ${c}">${f.label}</span>`}
+function toggleJobStar(id,fromModal=false){
+  const j=db.jobs.find(x=>x.id===id);if(!j)return;
+  j.starred=!j.starred;
+  saveDB();
+  if(fromModal)viewJob(id);
+}
+function toggleJobStarFilter(){
+  window._jobStarOnly=!window._jobStarOnly;
+  const b=document.getElementById('jobStarFilterBtn');
+  if(b){
+    b.className='btn sm'+(window._jobStarOnly?' warn':'');
+    b.textContent=window._jobStarOnly?'★ แสดงเฉพาะติดดาว':'☆ เฉพาะติดดาว';
+  }
+  renderJobs();
+}
 function renderJobs(){
   const q=(document.getElementById('jobSearch')?.value||'').toLowerCase(), st=document.getElementById('jobStatusFilter')?.value||'', fs=document.getElementById('jobFinanceFilter')?.value||'', it=document.getElementById('jobIncomeFilter')?.value||'';
-  const rows=db.jobs.filter(j=>{const f=jobFinancial(j.id);return (!st||j.status===st)&&(!fs||f.status===fs)&&(!it||j.incomeType===it)&&(!q||`${j.jobNo} ${j.title} ${customerName(j.customerId)}`.toLowerCase().includes(q))});
-  document.getElementById('jobsTable').innerHTML=rows.length?rows.map(j=>{const f=jobFinancial(j.id); const jobClass=jobStatusClass(j.status); return `<tr>
-    <td><b>${esc(j.jobNo)}</b><div class="small muted">${esc(j.date)}</div></td><td>${esc(j.title)}</td><td>${esc(customerName(j.customerId))}<div class="small muted">${esc(contactName(j.contactId))} ${esc(contactPhone(j.contactId))}</div></td>
+  const rows=sortedJobs(db.jobs.filter(j=>{const f=jobFinancial(j.id);return (!window._jobStarOnly||j.starred)&&(!st||j.status===st)&&(!fs||f.status===fs)&&(!it||j.incomeType===it)&&(!q||`${j.jobNo} ${j.title} ${customerName(j.customerId)}`.toLowerCase().includes(q))}));
+  document.getElementById('jobsTable').innerHTML=rows.length?rows.map(j=>{const f=jobFinancial(j.id); const jobClass=jobStatusClass(j.status); return `<tr class="${j.starred?'starred-row':''}">
+    <td><div style="display:flex;align-items:center;gap:6px"><button type="button" onclick="toggleJobStar('${j.id}')" title="${j.starred?'ยกเลิกติดดาว':'ติดดาวงานนี้'}" style="border:0;background:transparent;font-size:18px;line-height:1;padding:0;color:${j.starred?'#f59e0b':'#d1d5db'}">${j.starred?'★':'☆'}</button><b>${esc(j.jobNo)}</b></div><div class="small muted">${esc(j.date)}</div></td><td>${esc(j.title)}</td><td>${esc(customerName(j.customerId))}<div class="small muted">${esc(contactName(j.contactId))} ${esc(contactPhone(j.contactId))}</div></td>
     <td>${esc(j.incomeType)}</td><td>${j.withholdingEnabled?`<span class="badge warn">${Number(j.withholdingRate)}%</span>`:'-'}</td><td><span class="badge ${jobClass}">${esc(j.status)}</span></td><td class="num">${money(f.total)}</td><td class="num"><b>${money(f.receivable)}</b></td><td>${financeBadge(f)}</td>
     <td class="list-actions"><button class="btn sm" onclick="editJob('${j.id}')">แก้ไข</button><button class="btn sm" onclick="viewJob('${j.id}')">ดูงาน</button><button class="btn sm" onclick="deleteJob('${j.id}')">ลบ</button></td></tr>`}).join(''):'<tr><td colspan="10" class="empty">ยังไม่มี JOB</td></tr>';
 }
@@ -748,8 +850,8 @@ function viewJob(id){
     </div>
     <div class="section-title" style="display:flex;justify-content:space-between;align-items:center">รายการรับเงิน (${pays.length})${jobFinancial(id).status==='paid'?'':`<button class="btn sm primary" onclick="closeModal();openPaymentModal(null,'','${id}')">＋ รับเงิน</button>`}</div>
     <div class="table-wrap"><table><tr><th>วันที่</th><th>อ้างอิง / วิธี</th><th class="num">ยอดรับ</th><th class="num">WHT</th><th class="num">เงินรับจริง</th><th></th></tr>${[...pays].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(p.ref||'')} <span class="small muted">${esc(p.method||'')}${p.note?' • '+esc(p.note):''}</span></td><td class="num">${money(paymentGross(p))}</td><td class="num">${money(paymentWht(p))}</td><td class="num"><b>${money(paymentCash(p))}</b></td><td class="list-actions"><button class="btn sm" onclick="closeModal();openPaymentModal('${p.id}')">แก้ไข</button><button class="btn sm" onclick="deleteJobPayment('${p.id}','${id}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีรายการรับเงิน</td></tr>'}</table></div>
-    <div class="section-title">เอกสาร</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่</th><th>ยอด</th><th></th></tr>${docs.map(d=>`<tr><td>${esc(d.no)}</td><td>${esc(d.type)}</td><td>${esc(fmtDate(d.date))}</td><td class="num">${money(d.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewDocument('${d.id}','${id}')">ดู</button><button class="btn sm" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${id}')">แก้ไข</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มีเอกสาร</td></tr>'}</table></div><div class="section-title">BOQ / จัดซื้อ</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>รายการ</th><th>ยอดต้นทุน</th><th></th></tr>${boqGroups(boq).map(g=>`<tr><td>${esc(g.no)}</td><td>BOQ</td><td>${g.items.length} รายการ</td><td class="num">${money(g.items.reduce((s,x)=>s+Number(x.costTotal||0),0))}</td><td class="list-actions"><button class="btn sm" onclick="viewBOQ('${g.id}','${id}')">ดู</button><button class="btn sm" onclick="boqEditFromJob('${g.items[0].id}','${id}')">แก้ไข</button><button class="btn sm" onclick="printBOQ('${g.id}','internal')">พิมพ์ภายใน</button><button class="btn sm" onclick="printBOQ('${g.id}','purchase')">พิมพ์จัดซื้อ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มี BOQ</td></tr>'}</table></div><div class="section-title">Purchase</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>วันที่</th><th>Supplier</th><th class="num">จำนวนรายการ</th><th class="num">ยอดซื้อ</th><th></th></tr>${purs.map(p=>`<tr><td><b>${esc(p.no)}</b></td><td>${esc(p.date)}</td><td>${esc(supplierName(p.supplierId))}</td><td class="num">${(p.items||[]).length}</td><td class="num">${money(p.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewPurchase('${p.id}','${id}')">ดู</button><button class="btn sm" onclick="closeModal();openPurchaseModal('${p.id}')">แก้ไข</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีรายการซื้อ</td></tr>'}</table></div>${estimateJobSection(id)}`,
-    `<button class="btn" onclick="closeModal()">ปิด</button><button class="btn" onclick="closeModal();openDocumentModal('IV',null,'${id}',bestSourceDocument('IV','${id}',''))">＋ IV</button><button class="btn" onclick="closeModal();openDocumentModal('BL',null,'${id}',bestSourceDocument('BL','${id}',''))">＋ BL</button><button class="btn" onclick="closeModal();openDocumentModal('RE',null,'${id}',bestSourceDocument('RE','${id}',''))">＋ ใบเสร็จ</button><button class="btn" onclick="closeModal();openEstimateModal(null,'${id}')">＋ ประเมินราคา</button><button class="btn" onclick="closeModal();boqNewFromJob('${id}')">＋ BOQ</button>${jobFinancial(id).status==='paid'?'':`<button class="btn" onclick="closeModal();openPaymentModal(null,'','${id}')">＋ รับเงิน</button>`}<button class="btn" onclick="closeModal();openPurchaseModal(null,'${id}')">＋ Purchase</button><button class="btn primary" onclick="closeModal();openQuotationModal(null,'${id}')">＋ QT</button>`);
+    <div class="section-title">เอกสาร</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่</th><th>ยอด</th><th></th></tr>${docs.map(d=>`<tr><td>${esc(d.no)}</td><td>${esc(d.type)}</td><td>${esc(fmtDate(d.date))}</td><td class="num">${money(d.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewDocument('${d.id}','${id}')">ดู</button><button class="btn sm" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${id}')">แก้ไข</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button><button class="btn sm danger" onclick="deleteJobDocument('${d.id}','${id}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มีเอกสาร</td></tr>'}</table></div><div class="section-title">BOQ / จัดซื้อ</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>รายการ</th><th>ยอดต้นทุน</th><th></th></tr>${boqGroups(boq).map(g=>`<tr><td>${esc(g.no)}</td><td>BOQ</td><td>${g.items.length} รายการ</td><td class="num">${money(g.items.reduce((s,x)=>s+Number(x.costTotal||0),0))}</td><td class="list-actions"><button class="btn sm" onclick="viewBOQ('${g.id}','${id}')">ดู</button><button class="btn sm" onclick="boqEditFromJob('${g.items[0].id}','${id}')">แก้ไข</button><button class="btn sm" onclick="printBOQ('${g.id}','internal')">พิมพ์ภายใน</button><button class="btn sm" onclick="printBOQ('${g.id}','purchase')">พิมพ์จัดซื้อ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มี BOQ</td></tr>'}</table></div><div class="section-title">Purchase</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>วันที่</th><th>Supplier</th><th class="num">จำนวนรายการ</th><th class="num">ยอดซื้อ</th><th></th></tr>${purs.map(p=>`<tr><td><b>${esc(p.no)}</b></td><td>${esc(p.date)}</td><td>${esc(supplierName(p.supplierId))}</td><td class="num">${(p.items||[]).length}</td><td class="num">${money(p.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewPurchase('${p.id}','${id}')">ดู</button><button class="btn sm" onclick="closeModal();openPurchaseModal('${p.id}')">แก้ไข</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีรายการซื้อ</td></tr>'}</table></div>${estimateJobSection(id)}`,
+    `<button class="btn" onclick="closeModal()">ปิด</button><button class="btn ${j.starred?'warn':''}" onclick="toggleJobStar('${j.id}',true)">${j.starred?'★ ติดดาวแล้ว':'☆ ติดดาว'}</button><button class="btn" onclick="closeModal();openDocumentModal('IV',null,'${id}',bestSourceDocument('IV','${id}',''))">＋ IV</button><button class="btn" onclick="closeModal();openDocumentModal('BL',null,'${id}',bestSourceDocument('BL','${id}',''))">＋ BL</button><button class="btn" onclick="closeModal();openDocumentModal('RE',null,'${id}',bestSourceDocument('RE','${id}',''))">＋ ใบเสร็จ</button><button class="btn" onclick="closeModal();openEstimateModal(null,'${id}')">＋ ประเมินราคา</button><button class="btn" onclick="closeModal();boqNewFromJob('${id}')">＋ BOQ</button>${jobFinancial(id).status==='paid'?'':`<button class="btn" onclick="closeModal();openPaymentModal(null,'','${id}')">＋ รับเงิน</button>`}<button class="btn" onclick="closeModal();openPurchaseModal(null,'${id}')">＋ Purchase</button><button class="btn primary" onclick="closeModal();openQuotationModal(null,'${id}')">＋ QT</button>`);
 }
 
 // ================= ใบงานประเมินราคา (ผูกกับ JOB) =================
@@ -769,12 +871,17 @@ function boqNewFromJob(jobId){openBOQModal(null,jobId);window._boqReturnJob=jobI
 function boqEditFromJob(rowId,jobId){openBOQModal(rowId);window._boqReturnJob=jobId}
 function jobBackBtn(jobId){return jobId?`<button class="btn" onclick="closeInfoModal();viewJob('${jobId}')">← กลับไปที่ JOB</button>`:`<button class="btn" onclick="closeInfoModal()">ปิด</button>`}
 function viewBOQ(groupId,backJob='',fromEst=false){const rows=db.boq.filter(x=>(x.boqGroupId||x.boqNo||x.id)===groupId);if(!rows.length)return;const f=rows[0];
+  window._boqSelected=window._boqSelected||new Set();
   const ct=rows.reduce((s,x)=>s+Number(x.costTotal||0),0),st=rows.reduce((s,x)=>s+Number(x.saleTotal||0),0);
+  const selCount=rows.filter(x=>window._boqSelected.has(x.id)).length;
   openModal('BOQ • '+(f.boqNo||''),`
     <div class="form-grid"><div class="col-3"><div class="small muted">เลขที่ BOQ</div><b>${esc(f.boqNo||'-')}</b></div><div class="col-3"><div class="small muted">วันที่</div><b>${esc(fmtDate(f.date)||'-')}</b></div><div class="col-3"><div class="small muted">JOB</div><b>${esc(jobNo(f.jobId)||'-')}</b><div class="small muted">${esc(jobName(f.jobId)||'')}</div></div><div class="col-3"><div class="small muted">หัวข้อใหญ่</div><b>${esc(f.sectionTitle||'-')}</b></div></div>
-    <div class="section-title">รายการ (${rows.length})</div>
-    <div class="table-wrap"><table><thead><tr><th>#</th><th>สินค้า / รายละเอียด</th><th class="num">จำนวน</th><th>หน่วย</th><th class="num">ต้นทุน/หน่วย</th><th class="num">ต้นทุนรวม</th><th class="num">ราคาขาย/หน่วย</th><th class="num">ราคาขายรวม</th></tr></thead><tbody>${rows.map((x,i)=>{const p=boqProductInfo(x);return `<tr><td>${i+1}</td><td><b>${esc(p.name||x.description||'-')}</b><div class="small muted">${esc([p.partNumber,p.manufacturer].filter(Boolean).join(' • '))}</div></td><td class="num">${money(x.qty)}</td><td>${esc(x.unit||'-')}</td><td class="num">${money(x.costPrice)}</td><td class="num">${money(x.costTotal)}</td><td class="num">${money(x.salePrice)}</td><td class="num">${money(x.saleTotal)}</td></tr>`}).join('')}</tbody><tfoot><tr><td colspan="5" style="text-align:right"><b>รวม</b></td><td class="num"><b>${money(ct)}</b></td><td></td><td class="num"><b>${money(st)}</b></td></tr></tfoot></table></div>`,
-    `${fromEst?`<button class="btn" onclick="estBackFromView()">← กลับไปที่ใบประเมิน</button>`:jobBackBtn(backJob)}<button class="btn" onclick="printBOQ('${groupId}','internal')">พิมพ์ภายใน</button><button class="btn" onclick="printBOQ('${groupId}','purchase')">พิมพ์จัดซื้อ</button><button class="btn primary" onclick="${fromEst?`estEditFromView('${rows[0].id}')`:`closeInfoModal();boqEditFromJob('${rows[0].id}','${backJob||''}')`}">แก้ไข</button>`)}
+    <div class="section-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <span>รายการ (${rows.length}) <span class="badge ${selCount?'ok':''}" id="viewBoqSelBadge">${selCount?`เลือกแล้ว ${selCount} รายการ`:'ยังไม่ได้ติ๊ก (พิมพ์/ส่งออกทั้งหมด)'}</span></span>
+      <span style="display:flex;gap:6px"><button type="button" class="btn sm" onclick="viewBoqToggleAll('${groupId}',true,'${backJob}',${!!fromEst})">☑ เลือกทั้งหมด</button><button type="button" class="btn sm" onclick="viewBoqToggleAll('${groupId}',false,'${backJob}',${!!fromEst})">☐ ยกเลิกทั้งหมด</button></span>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th style="width:36px">เลือก</th><th>#</th><th>สินค้า / รายละเอียด</th><th class="num">จำนวน</th><th>หน่วย</th><th class="num">ต้นทุน/หน่วย</th><th class="num">ต้นทุนรวม</th><th class="num">ราคาขาย/หน่วย</th><th class="num">ราคาขายรวม</th></tr></thead><tbody>${rows.map((x,i)=>{const p=boqProductInfo(x);return `<tr><td><input type="checkbox" style="width:auto" ${window._boqSelected.has(x.id)?'checked':''} onchange="viewBoqCheck('${x.id}',this.checked,'${groupId}')"></td><td>${i+1}</td><td><b>${esc(p.name||x.description||'-')}</b><div class="small muted">${esc([p.partNumber,p.manufacturer].filter(Boolean).join(' • '))}</div></td><td class="num">${money(x.qty)}</td><td>${esc(x.unit||'-')}</td><td class="num">${money(x.costPrice)}</td><td class="num">${money(x.costTotal)}</td><td class="num">${money(x.salePrice)}</td><td class="num">${money(x.saleTotal)}</td></tr>`}).join('')}</tbody><tfoot><tr><td colspan="6" style="text-align:right"><b>รวม</b></td><td class="num"><b>${money(ct)}</b></td><td></td><td class="num"><b>${money(st)}</b></td></tr></tfoot></table></div>`,
+    `${fromEst?`<button class="btn" onclick="estBackFromView()">← กลับไปที่ใบประเมิน</button>`:jobBackBtn(backJob)}<button class="btn" onclick="printBOQ('${groupId}','internal')">พิมพ์ภายใน</button><button class="btn" onclick="printBOQ('${groupId}','purchase')">พิมพ์จัดซื้อ</button><button class="btn ok" onclick="openBOQExportModal('${groupId}')">ส่งออก Excel / Sheet</button><button class="btn primary" onclick="${fromEst?`estEditFromView('${rows[0].id}')`:`closeInfoModal();boqEditFromJob('${rows[0].id}','${backJob||''}')`}">แก้ไข</button>`)}
 function viewDocument(id,backJob=''){const d=db.documents.find(x=>x.id===id);if(!d)return;const c=db.customers.find(x=>x.id===d.customerId)||{};const items=d.items||[];
   const wht=d.withholdingEnabled?Number(d.withholdingAmount||0):0;
   openModal(`${documentTitle(d.type)} • ${d.no||''}`,`
@@ -782,7 +889,7 @@ function viewDocument(id,backJob=''){const d=db.documents.find(x=>x.id===id);if(
     <div class="section-title">รายการ (${items.length})</div>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>รายละเอียด</th><th class="num">จำนวน</th><th>หน่วย</th><th class="num">ราคา/หน่วย</th><th class="num">รวม</th></tr></thead><tbody>${items.map((it,i)=>`<tr><td>${i+1}</td><td><b>${esc(it.description||'-')}</b>${it.detail?`<div class="small muted" style="white-space:pre-wrap">${esc(it.detail)}</div>`:''}</td><td class="num">${money(it.qty)}</td><td>${esc(it.unit||'-')}</td><td class="num">${money(it.unitPrice)}</td><td class="num">${money(Number(it.qty||0)*Number(it.unitPrice||0))}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">ไม่มีรายการ</td></tr>'}</tbody><tfoot><tr><td colspan="5" style="text-align:right">รวม</td><td class="num"><b>${money(d.total)}</b></td></tr>${d.withholdingEnabled?`<tr><td colspan="5" style="text-align:right">หัก ณ ที่จ่าย ${Number(d.withholdingRate||0)}%</td><td class="num">- ${money(wht)}</td></tr><tr><td colspan="5" style="text-align:right"><b>ยอดสุทธิ</b></td><td class="num"><b>${money(Number(d.total||0)-wht)}</b></td></tr>`:''}</tfoot></table></div>
     ${d.notes?`<div class="section-title">หมายเหตุ</div><div style="white-space:pre-wrap">${esc(d.notes)}</div>`:''}`,
-    `${jobBackBtn(backJob)}<button class="btn" onclick="printDocument('${d.id}')">พิมพ์</button><button class="btn primary" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${backJob||''}')">แก้ไข</button>`)}
+    `${jobBackBtn(backJob)}<button class="btn danger" onclick="deleteJobDocument('${d.id}','${backJob||''}')">ลบ</button><button class="btn" onclick="printDocument('${d.id}')">พิมพ์</button><button class="btn primary" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${backJob||''}')">แก้ไข</button>`)}
 function estBOQ(jobId){const rows=jobId?db.boq.filter(x=>x.jobId===jobId):[];return {cost:rows.reduce((s,x)=>s+Number(x.costTotal||0),0),sale:rows.reduce((s,x)=>s+Number(x.saleTotal||0),0),count:rows.length}}
 function estRiskPct(e){const m=String(e.riskManual??'').trim();if(m!=='')return Number(m)||0;return EST_RISKS.filter(r=>(e.riskChecks||[]).includes(r.id)).reduce((s,r)=>s+r.p,0)}
 function estCalc(e){
@@ -1195,6 +1302,13 @@ function renderDocuments(type){
   if(type==='RE')el.innerHTML=rows.length?rows.map(d=>`<tr><td><b>${esc(d.no)}</b></td><td>${esc(fmtDate(d.date))}</td><td>${esc(jobNo(d.jobId))}</td><td>${esc(customerName(d.customerId))}</td><td class="num">${money(d.total)}</td><td class="num">${money(d.withholdingAmount||0)}</td><td class="list-actions"><button class="btn sm" onclick="openDocumentModal('RE','${d.id}')">แก้ไข</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button><button class="btn sm" onclick="deleteDocument('${d.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">ยังไม่มีใบเสร็จ</td></tr>';
 }
 function deleteDocument(id){if(db.payments.some(x=>x.docId===id)){alert('เอกสารนี้มีรายการรับเงินผูกอยู่ จึงไม่ควรลบ');return}if(confirm('ลบเอกสาร?')){db.documents=db.documents.filter(x=>x.id!==id);saveDB()}}
+function deleteJobDocument(docId,jobId=''){
+  const d=db.documents.find(x=>x.id===docId);if(!d)return;
+  if(db.payments.some(x=>x.docId===docId)){alert('เอกสารนี้มีรายการรับเงินผูกอยู่ จึงไม่ควรลบ');return}
+  if(!confirm(`ลบเอกสาร ${d.no||''} (${d.type||''})?`))return;
+  db.documents=db.documents.filter(x=>x.id!==docId);saveDB();clearModalDraft();closeModal(true);
+  if(jobId)viewJob(jobId);
+}
 
 function paymentGross(p){return Number(p.grossAmount ?? (Number(p.amount||0)+Number(p.withholdingAmount||0)))||0}
 function paymentCash(p){return Number(p.amount||0)||0}
@@ -1460,26 +1574,244 @@ function saveBOQGroup(){
 function saveBOQ(id,addNext=false){if(id||addNext){openBOQModal(id);return}saveBOQGroup()}
 function updateSelectors(){const s=document.getElementById('boqJobFilter');if(s){const old=s.value;s.innerHTML='<option value="">ทั้งหมด</option>'+db.jobs.map(j=>`<option value="${j.id}">${esc(j.jobNo+' • '+j.title)}</option>`).join('');s.value=old}}
 function boqGroups(rows){const map=new Map();rows.forEach(x=>{const k=x.boqGroupId||x.boqNo||x.id;if(!map.has(k))map.set(k,{id:k,no:x.boqNo||'-',date:x.date||'',jobId:x.jobId,items:[]});map.get(k).items.push(x)});return [...map.values()]}
-function renderBOQ(){
+function boqFilteredRows(){
   const jid=document.getElementById('boqJobFilter')?.value||'';
-  const rows=db.boq.filter(x=>!jid||x.jobId===jid),groups=boqGroups(rows);
+  return db.boq.filter(x=>!jid||x.jobId===jid);
+}
+function boqUpdateSelectionUI(){
+  window._boqSelected=window._boqSelected||new Set();
+  const validIds=new Set(db.boq.map(x=>x.id));
+  [...window._boqSelected].forEach(id=>{if(!validIds.has(id))window._boqSelected.delete(id)});
+  const filtered=boqFilteredRows();
+  const selInView=filtered.filter(x=>window._boqSelected.has(x.id)).length;
+  const totalSel=window._boqSelected.size;
+  const badge=document.getElementById('boqSelectedBadge');
+  if(badge){
+    badge.textContent=totalSel?`เลือกแล้ว ${selInView} รายการ`+(totalSel!==selInView?` (รวมทั้งหมด ${totalSel})`:''):'ไม่ได้เลือกรายการ';
+    badge.className='badge'+(totalSel?' ok':'');
+  }
+}
+function boqSelectAll(){
+  window._boqSelected=window._boqSelected||new Set();
+  boqFilteredRows().forEach(x=>window._boqSelected.add(x.id));
+  renderBOQ();
+}
+function boqClearSelection(){
+  window._boqSelected=new Set();
+  renderBOQ();
+}
+function toggleBOQItemSelect(id,checked){
+  window._boqSelected=window._boqSelected||new Set();
+  if(checked)window._boqSelected.add(id);else window._boqSelected.delete(id);
+  renderBOQ();
+}
+function toggleBOQGroupSelect(groupId,checked){
+  window._boqSelected=window._boqSelected||new Set();
+  db.boq.filter(x=>(x.boqGroupId||x.boqNo||x.id)===groupId).forEach(x=>{
+    if(checked)window._boqSelected.add(x.id);else window._boqSelected.delete(x.id);
+  });
+  renderBOQ();
+}
+function viewBoqCheck(id,checked,groupId){
+  window._boqSelected=window._boqSelected||new Set();
+  if(checked)window._boqSelected.add(id);else window._boqSelected.delete(id);
+  const rows=db.boq.filter(x=>(x.boqGroupId||x.boqNo||x.id)===groupId);
+  const selCount=rows.filter(x=>window._boqSelected.has(x.id)).length;
+  const b=document.getElementById('viewBoqSelBadge');
+  if(b){b.textContent=selCount?`เลือกแล้ว ${selCount} รายการ`:'ยังไม่ได้ติ๊ก (พิมพ์/ส่งออกทั้งหมด)';b.className='badge'+(selCount?' ok':'')}
+  boqUpdateSelectionUI();
+}
+function viewBoqToggleAll(groupId,checked,backJob='',fromEst=false){
+  window._boqSelected=window._boqSelected||new Set();
+  db.boq.filter(x=>(x.boqGroupId||x.boqNo||x.id)===groupId).forEach(x=>{
+    if(checked)window._boqSelected.add(x.id);else window._boqSelected.delete(x.id);
+  });
+  viewBOQ(groupId,backJob,fromEst);
+  boqUpdateSelectionUI();
+}
+function boqResolveRows(groupId=null,all=false){
+  window._boqSelected=window._boqSelected||new Set();
+  if(all){
+    const filtered=boqFilteredRows();
+    const sel=filtered.filter(x=>window._boqSelected.has(x.id));
+    return sel.length?sel:filtered;
+  }
+  const grp=db.boq.filter(x=>(x.boqGroupId||x.boqNo||x.id)===groupId);
+  const sel=grp.filter(x=>window._boqSelected.has(x.id));
+  return sel.length?sel:grp;
+}
+function renderBOQ(){
+  const rows=boqFilteredRows(),groups=boqGroups(rows);
   const cost=rows.reduce((s,x)=>s+Number(x.costTotal||0),0),sale=rows.reduce((s,x)=>s+Number(x.saleTotal||0),0);
   window._boqExpanded=window._boqExpanded||new Set();
+  window._boqSelected=window._boqSelected||new Set();
+  boqUpdateSelectionUI();
   document.getElementById('boqSummary').innerHTML=`<div class="x"><div class="small muted">ต้นทุน</div><div class="kpi">${money(cost)}</div></div><div class="x"><div class="small muted">ราคาขายภายใน</div><div class="kpi">${money(sale)}</div></div><div class="x"><div class="small muted">ชุด BOQ</div><div class="kpi">${groups.length}</div></div>`;
   document.getElementById('boqTable').innerHTML=groups.length?groups.map(g=>{
     const ct=g.items.reduce((s,x)=>s+Number(x.costTotal||0),0),st=g.items.reduce((s,x)=>s+Number(x.saleTotal||0),0),open=window._boqExpanded.has(g.id);
-    const head=`<tr><td colspan="8" style="background:var(--soft)"><button class="btn sm" onclick="toggleBOQGroup('${g.id}')">${open?'▾':'▸'} ${esc(g.no)}</button> • ${esc(jobNo(g.jobId))} <span class="muted">${esc(jobName(g.jobId))} • ${esc(g.date||'')} • ${g.items.length} รายการ</span><b style="margin-left:10px">ต้นทุน ${money(ct)}</b><span style="float:right" class="list-actions"><button class="btn sm" onclick="openBOQModal(null,'${g.jobId}','${g.id}')">＋ เพิ่มรายการ</button><button class="btn sm" onclick="printBOQ('${g.id}','internal')">พิมพ์ภายใน</button><button class="btn sm" onclick="printBOQ('${g.id}','purchase')">พิมพ์จัดซื้อ</button><button class="btn sm danger" onclick="deleteBOQGroup('${g.id}')">ลบ BOQ</button></span></td></tr>`;
+    const selCount=g.items.filter(x=>window._boqSelected.has(x.id)).length;
+    const allSel=selCount>0&&selCount===g.items.length,partSel=selCount>0&&selCount<g.items.length;
+    const head=`<tr><td colspan="9" style="background:var(--soft)"><div class="boq-group-head"><div><label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" style="width:auto" ${allSel?'checked':''} data-indeterminate="${partSel?1:0}" onchange="toggleBOQGroupSelect('${g.id}',this.checked)" title="เลือกทั้งชุด"></label> <button class="btn sm" onclick="toggleBOQGroup('${g.id}')">${open?'▾':'▸'} ${esc(g.no)}</button> • ${esc(jobNo(g.jobId))} <span class="muted">${esc(jobName(g.jobId))} • ${esc(g.date||'')} • ${g.items.length} รายการ</span>${selCount?` <span class="badge ok">เลือก ${selCount}/${g.items.length}</span>`:''}<b style="margin-left:10px">ต้นทุน ${money(ct)}</b></div><div class="list-actions"><button class="btn sm" onclick="openBOQModal(null,'${g.jobId}','${g.id}')">＋ เพิ่มรายการ</button><button class="btn sm" onclick="printBOQ('${g.id}','internal')">พิมพ์ภายใน</button><button class="btn sm" onclick="printBOQ('${g.id}','purchase')">พิมพ์จัดซื้อ</button><button class="btn sm ok" onclick="openBOQExportModal('${g.id}')">ส่งออก</button><button class="btn sm danger" onclick="deleteBOQGroup('${g.id}')">ลบ BOQ</button></div></div></td></tr>`;
     if(!open)return head;
-    const itemHeader=`<tr><th>ชื่ออุปกรณ์</th><th>รหัสอุปกรณ์</th><th>ยี่ห้อ</th><th>จำนวน</th><th>หน่วย</th><th>ต้นทุน</th><th>ราคาขายภายใน</th><th></th></tr>`;
-    const items=g.items.map((x,i)=>{const p=boqProductInfo(x);return `<tr><td><b>${esc(p.name||x.description||'-')}</b></td><td>${esc(p.partNumber||'-')}</td><td>${esc(p.manufacturer||'-')}</td><td class="num">${money(x.qty)}</td><td>${esc(x.unit||'-')}</td><td class="num">${money(x.costTotal||0)}<div class="small muted">${money(x.costPrice||0)}/หน่วย</div></td><td class="num">${money(x.saleTotal||0)}<div class="small muted">${money(x.salePrice||0)}/หน่วย</div></td><td class="list-actions"><button class="btn sm" onclick="openBOQModal('${x.id}')">แก้ไข</button><button class="btn sm danger" onclick="deleteBOQ('${x.id}')">ลบรายการ</button></td></tr>`}).join('');
-    return head+itemHeader+items+`<tr><td colspan="5" style="text-align:right"><b>รวมชุด ${esc(g.no)}</b></td><td class="num"><b>${money(ct)}</b></td><td class="num"><b>${money(st)}</b></td><td></td></tr>`;
-  }).join(''):'<tr><td colspan="8" class="empty">ยังไม่มี BOQ</td></tr>';
+    const itemHeader=`<tr><th style="width:36px">เลือก</th><th>ชื่ออุปกรณ์</th><th>รหัสอุปกรณ์</th><th>ยี่ห้อ</th><th>จำนวน</th><th>หน่วย</th><th>ต้นทุน</th><th>ราคาขายภายใน</th><th></th></tr>`;
+    const items=g.items.map((x,i)=>{const p=boqProductInfo(x);return `<tr><td><input type="checkbox" style="width:auto" ${window._boqSelected.has(x.id)?'checked':''} onchange="toggleBOQItemSelect('${x.id}',this.checked)"></td><td><b>${esc(p.name||x.description||'-')}</b></td><td>${esc(p.partNumber||'-')}</td><td>${esc(p.manufacturer||'-')}</td><td class="num">${money(x.qty)}</td><td>${esc(x.unit||'-')}</td><td class="num">${money(x.costTotal||0)}<div class="small muted">${money(x.costPrice||0)}/หน่วย</div></td><td class="num">${money(x.saleTotal||0)}<div class="small muted">${money(x.salePrice||0)}/หน่วย</div></td><td class="list-actions"><button class="btn sm" onclick="openBOQModal('${x.id}')">แก้ไข</button><button class="btn sm danger" onclick="deleteBOQ('${x.id}')">ลบรายการ</button></td></tr>`}).join('');
+    return head+itemHeader+items+`<tr><td colspan="6" style="text-align:right"><b>รวมชุด ${esc(g.no)}</b></td><td class="num"><b>${money(ct)}</b></td><td class="num"><b>${money(st)}</b></td><td></td></tr>`;
+  }).join(''):'<tr><td colspan="9" class="empty">ยังไม่มี BOQ</td></tr>';
+  document.querySelectorAll('#boqTable input[data-indeterminate="1"]').forEach(el=>el.indeterminate=true);
 }
 function toggleBOQGroup(id){window._boqExpanded=window._boqExpanded||new Set();if(window._boqExpanded.has(id))window._boqExpanded.delete(id);else window._boqExpanded.add(id);renderBOQ()}
-function deleteBOQGroup(groupId){const rows=db.boq.filter(x=>(x.boqGroupId||x.boqNo||x.id)===groupId);if(!rows.length)return;if(!confirm(`ลบ BOQ ${rows[0].boqNo||'-'} ทั้งชุด (${rows.length} รายการ)?`))return;db.boq=db.boq.filter(x=>(x.boqGroupId||x.boqNo||x.id)!==groupId);saveDB();window._boqExpanded?.delete(groupId);renderBOQ()}
-function deleteBOQ(id){const x=db.boq.find(a=>a.id===id);if(!x)return;if(!confirm(`ลบรายการ BOQ ${x.productName||x.description||''}?`))return;db.boq=db.boq.filter(a=>a.id!==id);saveDB();renderBOQ()}
-function printBOQFromFilter(mode){const jid=document.getElementById('boqJobFilter')?.value||'';const rows=db.boq.filter(x=>!jid||x.jobId===jid);if(!rows.length){alert('ยังไม่มี BOQ ให้พิมพ์');return}printBOQ((rows[0].boqGroupId||rows[0].id),mode,true)}
-function printBOQ(groupId,mode,all=false){const rows=db.boq.filter(x=>(all&&(!document.getElementById('boqJobFilter')?.value||x.jobId===document.getElementById('boqJobFilter').value)) || (x.boqGroupId||x.id)===groupId);if(!rows.length)return;const j=db.jobs.find(x=>x.id===rows[0].jobId)||{},s=db.settings;const purchase=mode==='purchase';const itemName=x=>{const p=boqProductInfo(x);return p.name||x.description||x.sectionTitle||'-'};const itemPart=x=>boqProductInfo(x).partNumber||'-';const itemBrand=x=>boqProductInfo(x).manufacturer||'-';const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(rows[0].boqNo||'BOQ')}</title><style>@page{size:A4;margin:12mm}body{font-family:Arial,Tahoma,sans-serif;color:#111}h1,h2,p{margin:0 0 7px}.head{display:flex;justify-content:space-between;margin-bottom:20px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:7px;font-size:12px}th{background:#f3f4f6}.sum{margin-left:auto;width:320px;margin-top:12px}.line{display:flex;justify-content:space-between;padding:5px 0}</style></head><body><div class="head"><div><h2>${esc(s.companyName||'ชื่อกิจการ')}</h2><div class="muted">${esc(s.address||'')}</div></div><div style="text-align:right"><h1>BOQ ${purchase?'จัดซื้อ':'ภายในองค์กร'}</h1><b>${esc(rows[0].boqNo||'-')}</b><div class="muted">${esc(fmtDate(rows[0].date||today()))}</div></div></div><div><b>งาน: ${esc(j.title||'-')}</b></div><table><thead><tr><th>#</th><th>ชื่ออุปกรณ์ / รายการ</th><th>รหัสอุปกรณ์</th><th>ยี่ห้อ</th><th>จำนวน</th><th>หน่วย</th>${purchase?'':'<th>ต้นทุน/หน่วย</th><th>ต้นทุนรวม</th><th>ราคาขาย/หน่วย</th><th>ราคาขายรวม</th>'}</tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(itemName(x))}</td><td>${esc(itemPart(x))}</td><td>${esc(itemBrand(x))}</td><td style="text-align:right">${money(x.qty)}</td><td>${esc(x.unit||'-')}</td>${purchase?'':'<td style="text-align:right">'+money(x.costPrice)+'</td><td style="text-align:right">'+money(x.costTotal)+'</td><td style="text-align:right">'+money(x.salePrice)+'</td><td style="text-align:right">'+money(x.saleTotal)+'</td>'}</tr>`).join('')}</tbody></table>${purchase?'':'<div class="sum"><div class="line"><span>ต้นทุนรวม</span><b>'+money(rows.reduce((s,x)=>s+Number(x.costTotal||0),0))+'</b></div><div class="line"><span>ราคาขายรวม</span><b>'+money(rows.reduce((s,x)=>s+Number(x.saleTotal||0),0))+'</b></div></div>'}</body></html>`;const w=window.open('','_blank','width=900,height=700');w.document.write(html);w.document.close();setTimeout(()=>w.print(),250)}
+function deleteBOQGroup(groupId){const rows=db.boq.filter(x=>(x.boqGroupId||x.boqNo||x.id)===groupId);if(!rows.length)return;if(!confirm(`ลบ BOQ ${rows[0].boqNo||'-'} ทั้งชุด (${rows.length} รายการ)?`))return;rows.forEach(r=>window._boqSelected?.delete(r.id));db.boq=db.boq.filter(x=>(x.boqGroupId||x.boqNo||x.id)!==groupId);saveDB();window._boqExpanded?.delete(groupId);renderBOQ()}
+function deleteBOQ(id){const x=db.boq.find(a=>a.id===id);if(!x)return;if(!confirm(`ลบรายการ BOQ ${x.productName||x.description||''}?`))return;window._boqSelected?.delete(id);db.boq=db.boq.filter(a=>a.id!==id);saveDB();renderBOQ()}
+function printBOQFromFilter(mode){
+  const rows=boqResolveRows(null,true);
+  if(!rows.length){alert('ยังไม่มี BOQ ให้พิมพ์');return}
+  printBOQRows(rows,mode);
+}
+function printBOQ(groupId,mode,all=false){
+  const rows=boqResolveRows(groupId,all);
+  if(!rows.length){alert('ยังไม่มี BOQ ให้พิมพ์');return}
+  printBOQRows(rows,mode);
+}
+function printBOQRows(rows,mode){
+  if(!rows.length)return;
+  const s=db.settings,purchase=mode==='purchase';
+  const jobIds=[...new Set(rows.map(r=>r.jobId).filter(Boolean))];
+  const boqNos=[...new Set(rows.map(r=>r.boqNo).filter(Boolean))];
+  const jobText=jobIds.length===1?`${jobNo(jobIds[0])} ${jobName(jobIds[0])}`:(jobIds.length?jobIds.map(jid=>jobNo(jid)).join(', '):'-');
+  const boqText=boqNos.length?boqNos.join(', '):'-';
+  const itemName=x=>{const p=boqProductInfo(x);return p.name||x.description||x.sectionTitle||'-'};
+  const itemPart=x=>boqProductInfo(x).partNumber||'-';
+  const itemBrand=x=>boqProductInfo(x).manufacturer||'-';
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(boqText)}</title><style>@page{size:A4;margin:12mm}body{font-family:Arial,Tahoma,sans-serif;color:#111}h1,h2,p{margin:0 0 7px}.head{display:flex;justify-content:space-between;margin-bottom:16px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #ccc;padding:7px;font-size:12px}th{background:#f3f4f6}.sum{margin-left:auto;width:320px;margin-top:12px}.line{display:flex;justify-content:space-between;padding:5px 0}</style></head><body><div class="head"><div><h2>${esc(s.companyName||'ชื่อกิจการ')}</h2><div class="muted">${esc(s.address||'')}</div></div><div style="text-align:right"><h1>BOQ ${purchase?'จัดซื้อ':'ภายในองค์กร'}</h1><b>${esc(boqText)}</b><div class="muted">${esc(fmtDate(rows[0].date||today()))} • ${rows.length} รายการ</div></div></div><div><b>งาน:</b> ${esc(jobText)}</div><table><thead><tr><th>#</th><th>ชื่ออุปกรณ์ / รายการ</th><th>รหัสอุปกรณ์</th><th>ยี่ห้อ</th><th>จำนวน</th><th>หน่วย</th>${purchase?'':'<th>ต้นทุน/หน่วย</th><th>ต้นทุนรวม</th><th>ราคาขาย/หน่วย</th><th>ราคาขายรวม</th>'}</tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(itemName(x))}</td><td>${esc(itemPart(x))}</td><td>${esc(itemBrand(x))}</td><td style="text-align:right">${money(x.qty)}</td><td>${esc(x.unit||'-')}</td>${purchase?'':'<td style="text-align:right">'+money(x.costPrice)+'</td><td style="text-align:right">'+money(x.costTotal)+'</td><td style="text-align:right">'+money(x.salePrice)+'</td><td style="text-align:right">'+money(x.saleTotal)+'</td>'}</tr>`).join('')}</tbody></table>${purchase?'':'<div class="sum"><div class="line"><span>ต้นทุนรวม</span><b>'+money(rows.reduce((s,x)=>s+Number(x.costTotal||0),0))+'</b></div><div class="line"><span>ราคาขายรวม</span><b>'+money(rows.reduce((s,x)=>s+Number(x.saleTotal||0),0))+'</b></div></div>'}</body></html>`;
+  const w=window.open('','_blank','width=900,height=700');w.document.write(html);w.document.close();setTimeout(()=>w.print(),250);
+}
+function boqExportRows(rows,mode){
+  const purchase=mode==='purchase';
+  const hdr=purchase
+    ?['ลำดับ','ชื่ออุปกรณ์ / รายการ','รหัสอุปกรณ์','ยี่ห้อ','จำนวน','หน่วย']
+    :['ลำดับ','ชื่ออุปกรณ์ / รายการ','รหัสอุปกรณ์','ยี่ห้อ','จำนวน','หน่วย','ต้นทุน/หน่วย','ต้นทุนรวม','ราคาขาย/หน่วย','ราคาขายรวม'];
+  const out=[hdr];
+  rows.forEach((x,i)=>{
+    const p=boqProductInfo(x);
+    const base=[i+1,p.name||x.description||x.sectionTitle||'-',p.partNumber||'',p.manufacturer||'',Number(x.qty||0),x.unit||''];
+    if(!purchase)base.push(Number(x.costPrice||0),Number(x.costTotal||0),Number(x.salePrice||0),Number(x.saleTotal||0));
+    out.push(base);
+  });
+  if(!purchase){
+    const ct=rows.reduce((s,x)=>s+Number(x.costTotal||0),0),st=rows.reduce((s,x)=>s+Number(x.saleTotal||0),0);
+    out.push(['','รวมทั้งหมด','','','','','',ct,'',st]);
+  }
+  return out;
+}
+function xmlEsc(s=''){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function colName(n){let s='';while(n>0){const r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
+function crc32(bytes){
+  let c=0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let k=0;k<8;k++)c=(c>>>1)^(c&1?0xEDB88320:0)}
+  return (c^0xFFFFFFFF)>>>0;
+}
+function buildZipStore(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let offset=0;
+  const u16=(v)=>{const b=new Uint8Array(2);new DataView(b.buffer).setUint16(0,v,true);return b};
+  const u32=(v)=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,v,true);return b};
+  files.forEach(f=>{
+    const name=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(data);
+    const lh=[new Uint8Array([0x50,0x4b,0x03,0x04]),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),name];
+    const ch=[new Uint8Array([0x50,0x4b,0x01,0x02]),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),name];
+    lh.forEach(p=>{parts.push(p);offset+=p.length});
+    parts.push(data);offset+=data.length;
+    ch.forEach(p=>cd.push(p));
+  });
+  const cdSize=cd.reduce((s,p)=>s+p.length,0);
+  const eocd=[new Uint8Array([0x50,0x4b,0x05,0x06]),u16(0),u16(0),u16(files.length),u16(files.length),u32(cdSize),u32(offset),u16(0)];
+  return new Blob([...parts,...cd,...eocd],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function buildXLSX(sheetName,rows){
+  const safeName=xmlEsc(String(sheetName||'BOQ').replace(/[\\/?*\[\]:]/g,'_').slice(0,31));
+  const colCount=Math.max(1,...rows.map(r=>r.length));
+  const widths=Array.from({length:colCount},(_,ci)=>Math.min(45,Math.max(10,...rows.map(r=>String(r[ci]??'').length+2))));
+  const colsXml=`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
+  const sheetRows=rows.map((r,ri)=>`<row r="${ri+1}">${r.map((val,ci)=>{
+    const ref=colName(ci+1)+(ri+1);
+    if(typeof val==='number'&&isFinite(val))return `<c r="${ref}"><v>${val}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(String(val??''))}</t></is></c>`;
+  }).join('')}</row>`).join('');
+  const sheetXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${colsXml}<sheetData>${sheetRows}</sheetData></worksheet>`;
+  const contentTypes=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${safeName}" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const wbRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`;
+  return buildZipStore([
+    {name:'[Content_Types].xml',data:contentTypes},
+    {name:'_rels/.rels',data:rels},
+    {name:'xl/workbook.xml',data:wb},
+    {name:'xl/_rels/workbook.xml.rels',data:wbRels},
+    {name:'xl/worksheets/sheet1.xml',data:sheetXml}
+  ]);
+}
+function openBOQExportModal(groupId=null){
+  const rows=groupId?boqResolveRows(groupId,false):boqResolveRows(null,true);
+  if(!rows.length){alert('ยังไม่มีรายการ BOQ ให้ส่งออก');return}
+  window._boqExportRows=rows;
+  const fromSel=rows.some(x=>window._boqSelected?.has(x.id));
+  openModal('ส่งออก BOQ เป็น Excel / Google Sheet',`
+    <div class="alert">กำลังส่งออก <b>${rows.length} รายการ</b> (${fromSel?'จากรายการที่ติ๊กเลือก':'ทั้งหมดตามตัวกรอง'})</div>
+    <div class="form-grid" style="margin-top:12px">
+      <div class="col-6"><label>รูปแบบข้อมูล<select id="boqExpMode"><option value="purchase">แบบจัดซื้อ (ไม่มีราคา — เหมาะส่งให้ร้านค้า)</option><option value="internal">แบบภายใน (มีราคาต้นทุนและราคาขาย)</option></select></label></div>
+      <div class="col-6"><label>ชื่อร้านค้า / หมายเหตุชื่อไฟล์ (ถ้ามี)<input id="boqExpTag" placeholder="เช่น ร้านไฟฟ้าA"></label></div>
+    </div>
+    <div class="notice small" style="margin-top:12px">ถ้าแยกซื้อหลายร้าน: กดติ๊กเฉพาะรายการของร้านนั้น แล้วกดส่งออกเป็นไฟล์ Excel (.xlsx) หรือคัดลอกวางใน Google Sheets ได้เลย</div>
+    <div id="boqExpStatus" class="small muted" style="margin-top:10px"></div>`,
+    `<button class="btn" onclick="closeModal()">ปิด</button><button class="btn" onclick="exportBOQCSV()">ดาวน์โหลด CSV</button><button class="btn ok" onclick="exportBOQToGoogleSheets()">คัดลอกไป Google Sheets</button><button class="btn primary" onclick="exportBOQXLSX()">ดาวน์โหลด Excel (.xlsx)</button>`);
+}
+function boqExportFilename(ext){
+  const mode=v('boqExpMode')||'purchase';
+  const tag=String(v('boqExpTag')||'').trim().replace(/[\\/:*?"<>|]/g,'_');
+  return `BOQ_${mode==='purchase'?'จัดซื้อ':'ภายใน'}${tag?'_'+tag:''}_${today()}.${ext}`;
+}
+function exportBOQXLSX(){
+  const rows=window._boqExportRows||[];if(!rows.length)return;
+  const mode=v('boqExpMode')||'purchase';
+  const data=boqExportRows(rows,mode);
+  const blob=buildXLSX(mode==='purchase'?'BOQ_จัดซื้อ':'BOQ_ภายใน',data);
+  downloadBlob(blob,boqExportFilename('xlsx'));
+}
+function exportBOQCSV(){
+  const rows=window._boqExportRows||[];if(!rows.length)return;
+  const mode=v('boqExpMode')||'purchase';
+  const data=boqExportRows(rows,mode);
+  const csv='\uFEFF'+data.map(r=>r.map(csvEscape).join(',')).join('\r\n');
+  downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),boqExportFilename('csv'));
+}
+async function exportBOQToGoogleSheets(){
+  const rows=window._boqExportRows||[];if(!rows.length)return;
+  const mode=v('boqExpMode')||'purchase';
+  const data=boqExportRows(rows,mode);
+  const tsv=data.map(r=>r.map(c=>String(c??'').replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n');
+  try{
+    await navigator.clipboard.writeText(tsv);
+    const st=document.getElementById('boqExpStatus');
+    if(st)st.innerHTML='✅ คัดลอกตารางแล้ว! กด <b>Ctrl+V</b> (หรือวาง) ในหน้า Google Sheets ที่เปิดขึ้นได้เลย';
+    window.open('https://sheets.new','_blank');
+  }catch(e){
+    exportBOQCSV();
+    alert('เบราว์เซอร์ไม่อนุญาตให้คัดลอกอัตโนมัติ จึงดาวน์โหลดเป็นไฟล์ CSV ให้แทน สามารถนำเข้า Google Sheets ได้ทันที');
+  }
+}
+async function exportBOQToSyncedSheet(){
+  const rows=window._boqExportRows||[];if(!rows.length)return;
+  const mode=v('boqExpMode')||'purchase';
+  const tag=String(v('boqExpTag')||'').trim();
+  const sheetName=`BOQ_${mode==='purchase'?'จัดซื้อ':'ภายใน'}${tag?'_'+tag:''}`;
+  const st=document.getElementById('boqExpStatus');
+  if(st)st.textContent='⏳ กำลังส่งข้อมูลเข้า Google Sheet...';
+  try{
+    const res=await gas({action:'export_boq',sheetName,rows:boqExportRows(rows,mode)});
+    if(st)st.innerHTML=`✅ ส่งเข้าแท็บ <b>${esc(res.sheetName)}</b> เรียบร้อย • <a href="${esc(res.url)}" target="_blank" rel="noopener">เปิด Google Sheet</a>`;
+  }catch(e){
+    if(st)st.innerHTML=`⚠ ส่งตรงเข้า Sheet ไม่สำเร็จ (${esc(e.message)}) — แนะนำให้อัปเดต Code.gs หรือใช้ปุ่ม "คัดลอกไป Google Sheets" / "ดาวน์โหลด Excel (.xlsx)" แทน`;
+  }
+}
 function renderDashboard(){
   fillYearSelect('dashboardYearSelect',document.getElementById('dashboardYearSelect')?.value||new Date().getFullYear());
   const y=Number(document.getElementById('dashboardYearSelect')?.value||new Date().getFullYear());
@@ -1491,7 +1823,8 @@ function renderDashboard(){
   document.getElementById('dashIncome').textContent=money(income);document.getElementById('dashCash').textContent=money(cash);document.getElementById('dashWht').textContent=money(wht);document.getElementById('dashCost').textContent=money(cost);document.getElementById('dashProfit').textContent=money(income-cost);document.getElementById('dashReceivable').textContent=money(receivable);
   const vals=Array.from({length:12},(_,m)=>pays.filter(p=>new Date(p.date).getMonth()===m).reduce((s,p)=>s+paymentGross(p),0));const max=Math.max(1,...vals);
   document.getElementById('incomeChart').innerHTML=vals.map((v,i)=>`<div class="bar" style="height:${Math.max(4,(v/max)*200)}px"><span>${i+1}</span></div>`).join('');
-  document.getElementById('recentJobs').innerHTML=db.jobs.filter(j=>yearOf(j.date)===y).slice(0,8).map(j=>`<div style="padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px"><div><b>${esc(j.jobNo)}</b><div class="small muted">${esc(j.title)}</div></div><span class="badge">${esc(j.status)}</span></div>`).join('')||'<div class="empty">ยังไม่มีงาน</div>';
+  const dashJobs=[...db.jobs.filter(j=>j.starred),...db.jobs.filter(j=>!j.starred&&yearOf(j.date)===y)].slice(0,8);
+  document.getElementById('recentJobs').innerHTML=dashJobs.map(j=>`<div onclick="viewJob('${j.id}')" style="padding:8px 6px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;${j.starred?'background:var(--star-row)':''}"><div><span style="color:${j.starred?'#f59e0b':'#d1d5db'};margin-right:4px">${j.starred?'★':'☆'}</span><b>${esc(j.jobNo)}</b><div class="small muted">${esc(j.title)}</div></div><span class="badge">${esc(j.status)}</span></div>`).join('')||'<div class="empty">ยังไม่มีงาน</div>';
 }
 
 function taxDefaults(y){
@@ -1858,6 +2191,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeo
 addEventListener('beforeunload',e=>{if(syncReady()&&sSt().dirty){e.preventDefault();e.returnValue=''}});
 try{navigator.storage?.persist?.()}catch(e){}
 function init(){
+  applyTheme(document.documentElement.classList.contains('dark'));
   localStorage.removeItem('abm_v3_5_modal_draft');
   localStorage.removeItem('abm_v3_6_modal_draft');
   document.getElementById('topYear').textContent=new Date().getFullYear();
