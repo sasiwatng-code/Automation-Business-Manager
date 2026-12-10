@@ -157,6 +157,8 @@ html.dark #syncPill.danger{background:#450a0a;color:#fecaca;border-color:#dc2626
   .toolbar input,.toolbar select{flex:1 1 100%}
   .toolbar .spacer{display:none}
 }
+.dropzone{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;background:var(--soft);transition:.15s}
+.dropzone.drag{border-color:var(--primary);background:var(--alert-bg)}
 @media print{
   html,html.dark,body{background:#fff!important;color:#111!important}
   .sidebar,.sidebar-backdrop,.topbar,.mobile-bottom-nav,.no-print{display:none!important}
@@ -452,6 +454,8 @@ html.dark #syncPill.danger{background:#450a0a;color:#fecaca;border-color:#dc2626
           <div class="form-grid">
             <div class="col-8"><label>Web App URL (ลงท้าย /exec)</label><input id="syUrl" placeholder="https://script.google.com/macros/s/.../exec"></div>
             <div class="col-4"><label>รหัสผ่าน (ตรงกับ TOKEN ใน Code.gs)</label><input id="syTok" type="password" autocomplete="off"></div>
+            <div class="col-8"><label>Google Drive โฟลเดอร์หลัก (URL หรือ Folder ID — เว้นว่างจะสร้างโฟลเดอร์ ABM_Projects อัตโนมัติ)<input id="syDriveRoot" placeholder="https://drive.google.com/drive/folders/... หรือ Folder ID"></label></div>
+            <div class="col-4" style="display:flex;align-items:end"><label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-bottom:9px"><input id="syAutoDrive" type="checkbox" style="width:auto"> สร้างโฟลเดอร์ปี/JOB ใน Drive อัตโนมัติ</label></div>
             <div class="col-12"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input id="syAuto" type="checkbox" style="width:auto"> ซิงค์อัตโนมัติหลังบันทึก / เมื่อกลับมาออนไลน์ / เมื่อเปิดแอป</label></div>
           </div>
           <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" onclick="syncCfgSave()">บันทึกการตั้งค่าและซิงค์</button><button class="btn" onclick="syncNow('push')">⬆ บันทึกขึ้น Sheet</button><button class="btn warn" onclick="syncNow('pull')">⬇ โหลดจาก Sheet</button><button class="btn" onclick="installApp()">ติดตั้งแอปลงเครื่อง</button></div>
@@ -723,7 +727,7 @@ function openJobModal(id=null){
       <div class="col-6"><label>ลูกค้า<select id="fJobCustomer" onchange="refreshJobContacts()">${customerOptions(j.customerId)}</select></label></div>
       <div class="col-6"><label>ผู้ติดต่อ<select id="fJobContact"><option value="">-- ผู้ติดต่อ --</option>${contacts.map(c=>`<option value="${c.id}" ${c.id===j.contactId?'selected':''}>${esc(c.name+' • '+(c.phone||''))}</option>`).join('')}</select></label></div>
       <div class="col-6"><label>ชื่องาน<input id="fJobTitle" value="${esc(j.title||'')}"></label></div>
-      <div class="col-6"><label>Google Drive โฟลเดอร์งาน (URL)<input id="fJobDriveUrl" type="url" value="${esc(j.driveUrl||'')}" placeholder="https://drive.google.com/..."></label></div>
+      <div class="col-6"><label>Google Drive โฟลเดอร์งาน (URL)<div style="display:flex;gap:6px"><input id="fJobDriveUrl" type="url" value="${esc(j.driveUrl||'')}" placeholder="https://drive.google.com/..."><input type="hidden" id="fJobDriveFolderId" value="${esc(j.driveFolderId||'')}">${syncReady()?`<button type="button" class="btn sm" style="white-space:nowrap" onclick="createJobDriveInModal('${id||''}')">📁 สร้างโฟลเดอร์</button>`:''}</div></label></div>
       <div class="col-3"><label>หัก ณ ที่จ่าย?<select id="fJobWht"><option value="0" ${!j.withholdingEnabled?'selected':''}>ไม่หัก</option><option value="1" ${j.withholdingEnabled?'selected':''}>หัก</option></select></label></div>
       <div class="col-3"><label>อัตรา %<input type="number" step="0.01" id="fJobWhtRate" value="${Number(j.withholdingRate??3)}"></label></div>
       <div class="col-6"><label>รูปแบบรายได้<select id="fJobRecurring"><option value="0" ${!j.recurring?'selected':''}>ปกติ (มีใบเสนอราคา/ใบแจ้งหนี้)</option><option value="1" ${j.recurring?'selected':''}>รับเงินต่อเนื่อง ไม่มีใบเรียกเก็บ (เช่น Affiliate Shopee)</option></select></label></div>
@@ -738,12 +742,13 @@ function refreshJobContacts(){
 function saveJob(id){
   const old=db.jobs.find(a=>a.id===id);
   const x={id:id||uid('JOB'),jobNo:v('fJobNo'),date:v('fJobDate')||today(),status:v('fJobStatus'),incomeType:v('fIncomeType'),
-    customerId:v('fJobCustomer'),contactId:v('fJobContact'),title:v('fJobTitle'),driveUrl:v('fJobDriveUrl'),withholdingEnabled:v('fJobWht')==='1',withholdingRate:Number(v('fJobWhtRate')||0),recurring:v('fJobRecurring')==='1',notes:v('fJobNote'),starred:!!old?.starred};
+    customerId:v('fJobCustomer'),contactId:v('fJobContact'),title:v('fJobTitle'),driveUrl:v('fJobDriveUrl'),driveFolderId:v('fJobDriveFolderId')||old?.driveFolderId||'',withholdingEnabled:v('fJobWht')==='1',withholdingRate:Number(v('fJobWhtRate')||0),recurring:v('fJobRecurring')==='1',notes:v('fJobNote'),starred:!!old?.starred};
   if(!x.title.trim()){alert('กรุณาใส่ชื่องาน');return}
   const duplicate=db.jobs.find(a=>a.jobNo===x.jobNo && a.id!==x.id);
   if(duplicate){alert(`เลข JOB ${x.jobNo} มีอยู่แล้ว กรุณาใช้เลข JOB อื่น`);return}
   const idx=db.jobs.findIndex(a=>a.id===x.id); if(idx>=0) db.jobs[idx]=x; else db.jobs.unshift(x);
   saveDB();clearModalDraft();closeModal(true);
+  if(!id&&syncReady()&&sCfg().autoDrive!==false&&!x.driveUrl){ensureJobDriveFolder(x.id,true)}
 }
 function editJob(id){openJobModal(id)}
 function deleteJob(id){
@@ -850,8 +855,9 @@ function viewJob(id){
     </div>
     <div class="section-title" style="display:flex;justify-content:space-between;align-items:center">รายการรับเงิน (${pays.length})${jobFinancial(id).status==='paid'?'':`<button class="btn sm primary" onclick="closeModal();openPaymentModal(null,'','${id}')">＋ รับเงิน</button>`}</div>
     <div class="table-wrap"><table><tr><th>วันที่</th><th>อ้างอิง / วิธี</th><th class="num">ยอดรับ</th><th class="num">WHT</th><th class="num">เงินรับจริง</th><th></th></tr>${[...pays].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(p.ref||'')} <span class="small muted">${esc(p.method||'')}${p.note?' • '+esc(p.note):''}</span></td><td class="num">${money(paymentGross(p))}</td><td class="num">${money(paymentWht(p))}</td><td class="num"><b>${money(paymentCash(p))}</b></td><td class="list-actions"><button class="btn sm" onclick="closeModal();openPaymentModal('${p.id}')">แก้ไข</button><button class="btn sm" onclick="deleteJobPayment('${p.id}','${id}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีรายการรับเงิน</td></tr>'}</table></div>
-    <div class="section-title">เอกสาร</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่</th><th>ยอด</th><th></th></tr>${docs.map(d=>`<tr><td>${esc(d.no)}</td><td>${esc(d.type)}</td><td>${esc(fmtDate(d.date))}</td><td class="num">${money(d.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewDocument('${d.id}','${id}')">ดู</button><button class="btn sm" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${id}')">แก้ไข</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button><button class="btn sm danger" onclick="deleteJobDocument('${d.id}','${id}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มีเอกสาร</td></tr>'}</table></div><div class="section-title">BOQ / จัดซื้อ</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>รายการ</th><th>ยอดต้นทุน</th><th></th></tr>${boqGroups(boq).map(g=>`<tr><td>${esc(g.no)}</td><td>BOQ</td><td>${g.items.length} รายการ</td><td class="num">${money(g.items.reduce((s,x)=>s+Number(x.costTotal||0),0))}</td><td class="list-actions"><button class="btn sm" onclick="viewBOQ('${g.id}','${id}')">ดู</button><button class="btn sm" onclick="boqEditFromJob('${g.items[0].id}','${id}')">แก้ไข</button><button class="btn sm" onclick="printBOQ('${g.id}','internal')">พิมพ์ภายใน</button><button class="btn sm" onclick="printBOQ('${g.id}','purchase')">พิมพ์จัดซื้อ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มี BOQ</td></tr>'}</table></div><div class="section-title">Purchase</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>วันที่</th><th>Supplier</th><th class="num">จำนวนรายการ</th><th class="num">ยอดซื้อ</th><th></th></tr>${purs.map(p=>`<tr><td><b>${esc(p.no)}</b></td><td>${esc(p.date)}</td><td>${esc(supplierName(p.supplierId))}</td><td class="num">${(p.items||[]).length}</td><td class="num">${money(p.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewPurchase('${p.id}','${id}')">ดู</button><button class="btn sm" onclick="closeModal();openPurchaseModal('${p.id}')">แก้ไข</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีรายการซื้อ</td></tr>'}</table></div>${estimateJobSection(id)}`,
+    <div class="section-title">เอกสาร</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่</th><th>ยอด</th><th></th></tr>${docs.map(d=>`<tr><td>${esc(d.no)}</td><td>${esc(d.type)}</td><td>${esc(fmtDate(d.date))}</td><td class="num">${money(d.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewDocument('${d.id}','${id}')">ดู</button><button class="btn sm" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${id}')">แก้ไข</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button>${syncReady()?`<button class="btn sm ok" onclick="saveDocumentPDFToDrive('${d.id}','${id}')">☁ PDF</button>`:''}<button class="btn sm danger" onclick="deleteJobDocument('${d.id}','${id}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มีเอกสาร</td></tr>'}</table></div><div class="section-title">BOQ / จัดซื้อ</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>รายการ</th><th>ยอดต้นทุน</th><th></th></tr>${boqGroups(boq).map(g=>`<tr><td>${esc(g.no)}</td><td>BOQ</td><td>${g.items.length} รายการ</td><td class="num">${money(g.items.reduce((s,x)=>s+Number(x.costTotal||0),0))}</td><td class="list-actions"><button class="btn sm" onclick="viewBOQ('${g.id}','${id}')">ดู</button><button class="btn sm" onclick="boqEditFromJob('${g.items[0].id}','${id}')">แก้ไข</button><button class="btn sm" onclick="printBOQ('${g.id}','internal')">พิมพ์ภายใน</button><button class="btn sm" onclick="printBOQ('${g.id}','purchase')">พิมพ์จัดซื้อ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มี BOQ</td></tr>'}</table></div><div class="section-title">Purchase</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>วันที่</th><th>Supplier</th><th class="num">จำนวนรายการ</th><th class="num">ยอดซื้อ</th><th></th></tr>${purs.map(p=>`<tr><td><b>${esc(p.no)}</b></td><td>${esc(p.date)}</td><td>${esc(supplierName(p.supplierId))}</td><td class="num">${(p.items||[]).length}</td><td class="num">${money(p.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewPurchase('${p.id}','${id}')">ดู</button><button class="btn sm" onclick="closeModal();openPurchaseModal('${p.id}')">แก้ไข</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีรายการซื้อ</td></tr>'}</table></div>${estimateJobSection(id)}${jobDriveSection(id)}`,
     `<button class="btn" onclick="closeModal()">ปิด</button><button class="btn ${j.starred?'warn':''}" onclick="toggleJobStar('${j.id}',true)">${j.starred?'★ ติดดาวแล้ว':'☆ ติดดาว'}</button><button class="btn" onclick="closeModal();openDocumentModal('IV',null,'${id}',bestSourceDocument('IV','${id}',''))">＋ IV</button><button class="btn" onclick="closeModal();openDocumentModal('BL',null,'${id}',bestSourceDocument('BL','${id}',''))">＋ BL</button><button class="btn" onclick="closeModal();openDocumentModal('RE',null,'${id}',bestSourceDocument('RE','${id}',''))">＋ ใบเสร็จ</button><button class="btn" onclick="closeModal();openEstimateModal(null,'${id}')">＋ ประเมินราคา</button><button class="btn" onclick="closeModal();boqNewFromJob('${id}')">＋ BOQ</button>${jobFinancial(id).status==='paid'?'':`<button class="btn" onclick="closeModal();openPaymentModal(null,'','${id}')">＋ รับเงิน</button>`}<button class="btn" onclick="closeModal();openPurchaseModal(null,'${id}')">＋ Purchase</button><button class="btn primary" onclick="closeModal();openQuotationModal(null,'${id}')">＋ QT</button>`);
+  if(syncReady()&&(j.driveFolderId||j.driveUrl))loadJobDriveFiles(id);
 }
 
 // ================= ใบงานประเมินราคา (ผูกกับ JOB) =================
@@ -881,7 +887,7 @@ function viewBOQ(groupId,backJob='',fromEst=false){const rows=db.boq.filter(x=>(
       <span style="display:flex;gap:6px"><button type="button" class="btn sm" onclick="viewBoqToggleAll('${groupId}',true,'${backJob}',${!!fromEst})">☑ เลือกทั้งหมด</button><button type="button" class="btn sm" onclick="viewBoqToggleAll('${groupId}',false,'${backJob}',${!!fromEst})">☐ ยกเลิกทั้งหมด</button></span>
     </div>
     <div class="table-wrap"><table><thead><tr><th style="width:36px">เลือก</th><th>#</th><th>สินค้า / รายละเอียด</th><th class="num">จำนวน</th><th>หน่วย</th><th class="num">ต้นทุน/หน่วย</th><th class="num">ต้นทุนรวม</th><th class="num">ราคาขาย/หน่วย</th><th class="num">ราคาขายรวม</th></tr></thead><tbody>${rows.map((x,i)=>{const p=boqProductInfo(x);return `<tr><td><input type="checkbox" style="width:auto" ${window._boqSelected.has(x.id)?'checked':''} onchange="viewBoqCheck('${x.id}',this.checked,'${groupId}')"></td><td>${i+1}</td><td><b>${esc(p.name||x.description||'-')}</b><div class="small muted">${esc([p.partNumber,p.manufacturer].filter(Boolean).join(' • '))}</div></td><td class="num">${money(x.qty)}</td><td>${esc(x.unit||'-')}</td><td class="num">${money(x.costPrice)}</td><td class="num">${money(x.costTotal)}</td><td class="num">${money(x.salePrice)}</td><td class="num">${money(x.saleTotal)}</td></tr>`}).join('')}</tbody><tfoot><tr><td colspan="6" style="text-align:right"><b>รวม</b></td><td class="num"><b>${money(ct)}</b></td><td></td><td class="num"><b>${money(st)}</b></td></tr></tfoot></table></div>`,
-    `${fromEst?`<button class="btn" onclick="estBackFromView()">← กลับไปที่ใบประเมิน</button>`:jobBackBtn(backJob)}<button class="btn" onclick="printBOQ('${groupId}','internal')">พิมพ์ภายใน</button><button class="btn" onclick="printBOQ('${groupId}','purchase')">พิมพ์จัดซื้อ</button><button class="btn ok" onclick="openBOQExportModal('${groupId}')">ส่งออก Excel / Sheet</button><button class="btn primary" onclick="${fromEst?`estEditFromView('${rows[0].id}')`:`closeInfoModal();boqEditFromJob('${rows[0].id}','${backJob||''}')`}">แก้ไข</button>`)}
+    `${fromEst?`<button class="btn" onclick="estBackFromView()">← กลับไปที่ใบประเมิน</button>`:jobBackBtn(backJob)}<button class="btn" onclick="printBOQ('${groupId}','internal')">พิมพ์ภายใน</button><button class="btn" onclick="printBOQ('${groupId}','purchase')">พิมพ์จัดซื้อ</button><button class="btn ok" onclick="openBOQExportModal('${groupId}')">ส่งออก Excel / Sheet</button>${syncReady()?`<button class="btn" onclick="saveBOQPDFToDrive('${groupId}','purchase')">☁ PDF จัดซื้อลง Drive</button>`:''}<button class="btn primary" onclick="${fromEst?`estEditFromView('${rows[0].id}')`:`closeInfoModal();boqEditFromJob('${rows[0].id}','${backJob||''}')`}">แก้ไข</button>`)}
 function viewDocument(id,backJob=''){const d=db.documents.find(x=>x.id===id);if(!d)return;const c=db.customers.find(x=>x.id===d.customerId)||{};const items=d.items||[];
   const wht=d.withholdingEnabled?Number(d.withholdingAmount||0):0;
   openModal(`${documentTitle(d.type)} • ${d.no||''}`,`
@@ -889,7 +895,7 @@ function viewDocument(id,backJob=''){const d=db.documents.find(x=>x.id===id);if(
     <div class="section-title">รายการ (${items.length})</div>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>รายละเอียด</th><th class="num">จำนวน</th><th>หน่วย</th><th class="num">ราคา/หน่วย</th><th class="num">รวม</th></tr></thead><tbody>${items.map((it,i)=>`<tr><td>${i+1}</td><td><b>${esc(it.description||'-')}</b>${it.detail?`<div class="small muted" style="white-space:pre-wrap">${esc(it.detail)}</div>`:''}</td><td class="num">${money(it.qty)}</td><td>${esc(it.unit||'-')}</td><td class="num">${money(it.unitPrice)}</td><td class="num">${money(Number(it.qty||0)*Number(it.unitPrice||0))}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">ไม่มีรายการ</td></tr>'}</tbody><tfoot><tr><td colspan="5" style="text-align:right">รวม</td><td class="num"><b>${money(d.total)}</b></td></tr>${d.withholdingEnabled?`<tr><td colspan="5" style="text-align:right">หัก ณ ที่จ่าย ${Number(d.withholdingRate||0)}%</td><td class="num">- ${money(wht)}</td></tr><tr><td colspan="5" style="text-align:right"><b>ยอดสุทธิ</b></td><td class="num"><b>${money(Number(d.total||0)-wht)}</b></td></tr>`:''}</tfoot></table></div>
     ${d.notes?`<div class="section-title">หมายเหตุ</div><div style="white-space:pre-wrap">${esc(d.notes)}</div>`:''}`,
-    `${jobBackBtn(backJob)}<button class="btn danger" onclick="deleteJobDocument('${d.id}','${backJob||''}')">ลบ</button><button class="btn" onclick="printDocument('${d.id}')">พิมพ์</button><button class="btn primary" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${backJob||''}')">แก้ไข</button>`)}
+    `${jobBackBtn(backJob)}<button class="btn danger" onclick="deleteJobDocument('${d.id}','${backJob||''}')">ลบ</button><button class="btn" onclick="printDocument('${d.id}')">พิมพ์</button>${syncReady()?`<button class="btn ok" onclick="saveDocumentPDFToDrive('${d.id}','${backJob||''}')">☁ PDF ลง Drive</button>`:''}<button class="btn primary" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${backJob||''}')">แก้ไข</button>`)}
 function estBOQ(jobId){const rows=jobId?db.boq.filter(x=>x.jobId===jobId):[];return {cost:rows.reduce((s,x)=>s+Number(x.costTotal||0),0),sale:rows.reduce((s,x)=>s+Number(x.saleTotal||0),0),count:rows.length}}
 function estRiskPct(e){const m=String(e.riskManual??'').trim();if(m!=='')return Number(m)||0;return EST_RISKS.filter(r=>(e.riskChecks||[]).includes(r.id)).reduce((s,r)=>s+r.p,0)}
 function estCalc(e){
@@ -1296,10 +1302,10 @@ function renderDocuments(type){
   const idMap={QT:'quotationSearch',IV:'invoiceSearch',BL:'billingSearch',RE:'receiptSearch'}, q=(document.getElementById(idMap[type])?.value||'').toLowerCase();
   const rows=db.documents.filter(d=>d.type===type && (!q||`${d.no} ${jobNo(d.jobId)} ${customerName(d.customerId)} ${d.title}`.toLowerCase().includes(q)));
   const el=document.getElementById(type+'Table'); if(!el)return;
-  if(type==='QT')el.innerHTML=rows.length?rows.map(d=>`<tr><td><b>${esc(d.no)}</b></td><td>${esc(fmtDate(d.date))}</td><td>${esc(jobNo(d.jobId))}</td><td>${esc(customerName(d.customerId))}</td><td>${esc(d.title||'-')}</td><td class="num">${money(d.total)}</td><td>${esc(d.status||'ร่าง')}</td><td class="list-actions"><button class="btn sm" onclick="openDocumentModal('QT','${d.id}')">แก้ไข</button><button class="btn sm ok" onclick="openDocumentModal('IV',null,'${d.jobId||''}','${d.id}')">สร้าง IV</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button><button class="btn sm" onclick="deleteDocument('${d.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="8" class="empty">ยังไม่มีใบเสนอราคา</td></tr>';
-  if(type==='IV')el.innerHTML=rows.length?rows.map(d=>`<tr><td><b>${esc(d.no)}</b></td><td>${esc(fmtDate(d.date))}</td><td>${esc(d.dueDate?fmtDate(d.dueDate):'-')}</td><td>${esc(jobNo(d.jobId))}</td><td>${esc(customerName(d.customerId))}</td><td class="num">${money(d.total)}</td><td class="num">${money(docBalance(d))}</td><td class="list-actions"><button class="btn sm" onclick="openDocumentModal('IV','${d.id}')">แก้ไข</button><button class="btn sm ok" onclick="openDocumentModal('BL',null,'${d.jobId||''}','${d.id}')">สร้าง BL</button><button class="btn sm" onclick="openPaymentModal(null,'${d.id}')">รับเงิน</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button><button class="btn sm" onclick="deleteDocument('${d.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="8" class="empty">ยังไม่มีใบแจ้งหนี้</td></tr>';
-  if(type==='BL')el.innerHTML=rows.length?rows.map(d=>`<tr><td><b>${esc(d.no)}</b></td><td>${esc(fmtDate(d.date))}</td><td>${esc(d.dueDate?fmtDate(d.dueDate):'-')}</td><td>${esc(jobNo(d.jobId))}</td><td>${esc(customerName(d.customerId))}</td><td class="num">${money(d.total)}</td><td class="list-actions"><button class="btn sm" onclick="openDocumentModal('BL','${d.id}')">แก้ไข</button><button class="btn sm ok" onclick="openDocumentModal('RE',null,'${d.jobId||''}','${d.id}')">สร้าง RE</button><button class="btn sm" onclick="openDocumentModal('IV',null,'${d.jobId||''}','${d.sourceDocId||''}')">เปิด IV ต้นทาง</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button><button class="btn sm" onclick="deleteDocument('${d.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">ยังไม่มีใบวางบิล</td></tr>';
-  if(type==='RE')el.innerHTML=rows.length?rows.map(d=>`<tr><td><b>${esc(d.no)}</b></td><td>${esc(fmtDate(d.date))}</td><td>${esc(jobNo(d.jobId))}</td><td>${esc(customerName(d.customerId))}</td><td class="num">${money(d.total)}</td><td class="num">${money(d.withholdingAmount||0)}</td><td class="list-actions"><button class="btn sm" onclick="openDocumentModal('RE','${d.id}')">แก้ไข</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button><button class="btn sm" onclick="deleteDocument('${d.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">ยังไม่มีใบเสร็จ</td></tr>';
+  if(type==='QT')el.innerHTML=rows.length?rows.map(d=>`<tr><td><b>${esc(d.no)}</b></td><td>${esc(fmtDate(d.date))}</td><td>${esc(jobNo(d.jobId))}</td><td>${esc(customerName(d.customerId))}</td><td>${esc(d.title||'-')}</td><td class="num">${money(d.total)}</td><td>${esc(d.status||'ร่าง')}</td><td class="list-actions"><button class="btn sm" onclick="openDocumentModal('QT','${d.id}')">แก้ไข</button><button class="btn sm ok" onclick="openDocumentModal('IV',null,'${d.jobId||''}','${d.id}')">สร้าง IV</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button>${syncReady()?`<button class="btn sm ok" onclick="saveDocumentPDFToDrive('${d.id}')">☁ PDF</button>`:''}<button class="btn sm" onclick="deleteDocument('${d.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="8" class="empty">ยังไม่มีใบเสนอราคา</td></tr>';
+  if(type==='IV')el.innerHTML=rows.length?rows.map(d=>`<tr><td><b>${esc(d.no)}</b></td><td>${esc(fmtDate(d.date))}</td><td>${esc(d.dueDate?fmtDate(d.dueDate):'-')}</td><td>${esc(jobNo(d.jobId))}</td><td>${esc(customerName(d.customerId))}</td><td class="num">${money(d.total)}</td><td class="num">${money(docBalance(d))}</td><td class="list-actions"><button class="btn sm" onclick="openDocumentModal('IV','${d.id}')">แก้ไข</button><button class="btn sm ok" onclick="openDocumentModal('BL',null,'${d.jobId||''}','${d.id}')">สร้าง BL</button><button class="btn sm" onclick="openPaymentModal(null,'${d.id}')">รับเงิน</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button>${syncReady()?`<button class="btn sm ok" onclick="saveDocumentPDFToDrive('${d.id}')">☁ PDF</button>`:''}<button class="btn sm" onclick="deleteDocument('${d.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="8" class="empty">ยังไม่มีใบแจ้งหนี้</td></tr>';
+  if(type==='BL')el.innerHTML=rows.length?rows.map(d=>`<tr><td><b>${esc(d.no)}</b></td><td>${esc(fmtDate(d.date))}</td><td>${esc(d.dueDate?fmtDate(d.dueDate):'-')}</td><td>${esc(jobNo(d.jobId))}</td><td>${esc(customerName(d.customerId))}</td><td class="num">${money(d.total)}</td><td class="list-actions"><button class="btn sm" onclick="openDocumentModal('BL','${d.id}')">แก้ไข</button><button class="btn sm ok" onclick="openDocumentModal('RE',null,'${d.jobId||''}','${d.id}')">สร้าง RE</button><button class="btn sm" onclick="openDocumentModal('IV',null,'${d.jobId||''}','${d.sourceDocId||''}')">เปิด IV ต้นทาง</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button>${syncReady()?`<button class="btn sm ok" onclick="saveDocumentPDFToDrive('${d.id}')">☁ PDF</button>`:''}<button class="btn sm" onclick="deleteDocument('${d.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">ยังไม่มีใบวางบิล</td></tr>';
+  if(type==='RE')el.innerHTML=rows.length?rows.map(d=>`<tr><td><b>${esc(d.no)}</b></td><td>${esc(fmtDate(d.date))}</td><td>${esc(jobNo(d.jobId))}</td><td>${esc(customerName(d.customerId))}</td><td class="num">${money(d.total)}</td><td class="num">${money(d.withholdingAmount||0)}</td><td class="list-actions"><button class="btn sm" onclick="openDocumentModal('RE','${d.id}')">แก้ไข</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button>${syncReady()?`<button class="btn sm ok" onclick="saveDocumentPDFToDrive('${d.id}')">☁ PDF</button>`:''}<button class="btn sm" onclick="deleteDocument('${d.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">ยังไม่มีใบเสร็จ</td></tr>';
 }
 function deleteDocument(id){if(db.payments.some(x=>x.docId===id)){alert('เอกสารนี้มีรายการรับเงินผูกอยู่ จึงไม่ควรลบ');return}if(confirm('ลบเอกสาร?')){db.documents=db.documents.filter(x=>x.id!==id);saveDB()}}
 function deleteJobDocument(docId,jobId=''){
@@ -1672,8 +1678,7 @@ function printBOQ(groupId,mode,all=false){
   if(!rows.length){alert('ยังไม่มี BOQ ให้พิมพ์');return}
   printBOQRows(rows,mode);
 }
-function printBOQRows(rows,mode){
-  if(!rows.length)return;
+function buildBOQPrintHTML(rows,mode){
   const s=db.settings,purchase=mode==='purchase';
   const jobIds=[...new Set(rows.map(r=>r.jobId).filter(Boolean))];
   const boqNos=[...new Set(rows.map(r=>r.boqNo).filter(Boolean))];
@@ -1682,8 +1687,11 @@ function printBOQRows(rows,mode){
   const itemName=x=>{const p=boqProductInfo(x);return p.name||x.description||x.sectionTitle||'-'};
   const itemPart=x=>boqProductInfo(x).partNumber||'-';
   const itemBrand=x=>boqProductInfo(x).manufacturer||'-';
-  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(boqText)}</title><style>@page{size:A4;margin:12mm}body{font-family:Arial,Tahoma,sans-serif;color:#111}h1,h2,p{margin:0 0 7px}.head{display:flex;justify-content:space-between;margin-bottom:16px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #ccc;padding:7px;font-size:12px}th{background:#f3f4f6}.sum{margin-left:auto;width:320px;margin-top:12px}.line{display:flex;justify-content:space-between;padding:5px 0}</style></head><body><div class="head"><div><h2>${esc(s.companyName||'ชื่อกิจการ')}</h2><div class="muted">${esc(s.address||'')}</div></div><div style="text-align:right"><h1>BOQ ${purchase?'จัดซื้อ':'ภายในองค์กร'}</h1><b>${esc(boqText)}</b><div class="muted">${esc(fmtDate(rows[0].date||today()))} • ${rows.length} รายการ</div></div></div><div><b>งาน:</b> ${esc(jobText)}</div><table><thead><tr><th>#</th><th>ชื่ออุปกรณ์ / รายการ</th><th>รหัสอุปกรณ์</th><th>ยี่ห้อ</th><th>จำนวน</th><th>หน่วย</th>${purchase?'':'<th>ต้นทุน/หน่วย</th><th>ต้นทุนรวม</th><th>ราคาขาย/หน่วย</th><th>ราคาขายรวม</th>'}</tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(itemName(x))}</td><td>${esc(itemPart(x))}</td><td>${esc(itemBrand(x))}</td><td style="text-align:right">${money(x.qty)}</td><td>${esc(x.unit||'-')}</td>${purchase?'':'<td style="text-align:right">'+money(x.costPrice)+'</td><td style="text-align:right">'+money(x.costTotal)+'</td><td style="text-align:right">'+money(x.salePrice)+'</td><td style="text-align:right">'+money(x.saleTotal)+'</td>'}</tr>`).join('')}</tbody></table>${purchase?'':'<div class="sum"><div class="line"><span>ต้นทุนรวม</span><b>'+money(rows.reduce((s,x)=>s+Number(x.costTotal||0),0))+'</b></div><div class="line"><span>ราคาขายรวม</span><b>'+money(rows.reduce((s,x)=>s+Number(x.saleTotal||0),0))+'</b></div></div>'}</body></html>`;
-  const w=window.open('','_blank','width=900,height=700');w.document.write(html);w.document.close();setTimeout(()=>w.print(),250);
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(boqText)}</title><style>@page{size:A4;margin:12mm}body{font-family:Arial,Tahoma,sans-serif;color:#111}h1,h2,p{margin:0 0 7px}.head{display:flex;justify-content:space-between;margin-bottom:16px}.muted{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #ccc;padding:7px;font-size:12px}th{background:#f3f4f6}.sum{margin-left:auto;width:320px;margin-top:12px}.line{display:flex;justify-content:space-between;padding:5px 0}</style></head><body><div class="head"><div><h2>${esc(s.companyName||'ชื่อกิจการ')}</h2><div class="muted">${esc(s.address||'')}</div></div><div style="text-align:right"><h1>BOQ ${purchase?'จัดซื้อ':'ภายในองค์กร'}</h1><b>${esc(boqText)}</b><div class="muted">${esc(fmtDate(rows[0].date||today()))} • ${rows.length} รายการ</div></div></div><div><b>งาน:</b> ${esc(jobText)}</div><table><thead><tr><th>#</th><th>ชื่ออุปกรณ์ / รายการ</th><th>รหัสอุปกรณ์</th><th>ยี่ห้อ</th><th>จำนวน</th><th>หน่วย</th>${purchase?'':'<th>ต้นทุน/หน่วย</th><th>ต้นทุนรวม</th><th>ราคาขาย/หน่วย</th><th>ราคาขายรวม</th>'}</tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(itemName(x))}</td><td>${esc(itemPart(x))}</td><td>${esc(itemBrand(x))}</td><td style="text-align:right">${money(x.qty)}</td><td>${esc(x.unit||'-')}</td>${purchase?'':'<td style="text-align:right">'+money(x.costPrice)+'</td><td style="text-align:right">'+money(x.costTotal)+'</td><td style="text-align:right">'+money(x.salePrice)+'</td><td style="text-align:right">'+money(x.saleTotal)+'</td>'}</tr>`).join('')}</tbody></table>${purchase?'':'<div class="sum"><div class="line"><span>ต้นทุนรวม</span><b>'+money(rows.reduce((s,x)=>s+Number(x.costTotal||0),0))+'</b></div><div class="line"><span>ราคาขายรวม</span><b>'+money(rows.reduce((s,x)=>s+Number(x.saleTotal||0),0))+'</b></div></div>'}</body></html>`;
+}
+function printBOQRows(rows,mode){
+  if(!rows.length)return;
+  const w=window.open('','_blank','width=900,height=700');w.document.write(buildBOQPrintHTML(rows,mode));w.document.close();setTimeout(()=>w.print(),250);
 }
 function boqExportRows(rows,mode){
   const purchase=mode==='purchase';
@@ -2062,13 +2070,14 @@ async function restoreCSV(){
   db=next;saveDB();localStorage.setItem('abm_changes_since_backup','0');alert('กู้คืนข้อมูลเรียบร้อย');location.reload();
 }
 
-function printDocument(id){
-  const d=db.documents.find(x=>x.id===id);if(!d)return;
-  const c=db.customers.find(x=>x.id===d.customerId)||{},s=db.settings,j=db.jobs.find(x=>x.id===d.jobId);
+function buildDocumentPrintHTML(id,autoPrint=true){
+  const d=db.documents.find(x=>x.id===id);if(!d)return '';
+  const c=db.customers.find(x=>x.id===d.customerId)||{},s=db.settings;
   const rows=(d.items||[]).map((it,i)=>`<tr><td>${i+1}</td><td><b>${esc(it.description||'-')}</b>${it.detail?`<div style="white-space:pre-wrap;color:#555;margin-top:3px;font-size:11px">${esc(it.detail)}</div>`:''}</td><td style="text-align:right">${money(it.qty)}</td><td>${esc(it.unit)}</td><td style="text-align:right">${money(it.unitPrice)}</td><td style="text-align:right">${money(Number(it.qty)*Number(it.unitPrice))}</td></tr>`).join('');
   const wht=d.withholdingEnabled?Number(d.withholdingAmount||0):0;
   const bankInfo=(s.bank||s.account)?`<div class="box"><b>ช่องทางชำระเงิน</b><div style="margin-top:4px;font-size:13px">ธนาคาร ${esc(s.bank||'-')} • เลขบัญชี <b>${esc(s.account||'-')}</b>${(s.accountName||s.companyName)?` • ชื่อบัญชี ${esc(s.accountName||s.companyName)}`:''}</div></div>`:'';
-  const hdr=hfImg("header"),ftr=hfImg("footer");const html2=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(d.no)}</title><style>
+  const hdr=hfImg("header"),ftr=hfImg("footer");
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(d.no)}</title><style>
   @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Tahoma,sans-serif;color:#111;margin:0}
   .doc-print{min-height:273mm;display:flex;flex-direction:column}.doc-print-main{flex:0 0 auto}.doc-print-footer{margin-top:auto}
   h1,h2,p{margin:0 0 7px}.head{display:flex;justify-content:space-between;margin-bottom:25px}.muted{color:#666;font-size:12px}
@@ -2087,7 +2096,10 @@ function printDocument(id){
   <div class="doc-print-footer">
   ${bankInfo}<div class="box"><b>หมายเหตุ</b><div style="min-height:28px;white-space:pre-wrap">${esc(d.notes||s.docNote||'')}</div></div>
   <div class="sign"><div>ลงชื่อ ____________________<br>ผู้จัดทำ/ผู้รับเงิน</div><div>ลงชื่อ ____________________<br>ผู้อนุมัติ/ผู้ชำระเงิน</div></div>
-  ${ftr}</div></div><script>window.onload=()=>{window.print()}<\/script></body></html>`;
+  ${ftr}</div></div>${autoPrint?'<script>window.onload=()=>{window.print()}<\/script>':''}</body></html>`;
+}
+function printDocument(id){
+  const html2=buildDocumentPrintHTML(id,true);if(!html2)return;
   const w=window.open('','_blank','width=900,height=700');w.document.write(html2);w.document.close();
 }
 function v(id){return document.getElementById(id)?.value??''}
@@ -2109,7 +2121,7 @@ function hfFill(){let s=db.settings||{};if(s.hfHideCo!==undefined){const {hfHide
 const SYNC_CFG='abm_sync_cfg',SYNC_ST='abm_sync_state';
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 let syncBusy=false,syncTimer=null,localVer=0,deferredPrompt=null;
-const sCfg=()=>jget(SYNC_CFG,{url:'',token:'',auto:true});
+const sCfg=()=>jget(SYNC_CFG,{url:'',token:'',auto:true,driveRoot:'',autoDrive:true});
 const sSt=()=>jget(SYNC_ST,{rev:0,dirty:false,ok:'',err:''});
 const sSet=p=>{try{localStorage.setItem(SYNC_ST,JSON.stringify({...sSt(),...p}))}catch(e){}};
 const syncReady=()=>{const c=sCfg();return !!(c.url&&c.token)};
@@ -2123,7 +2135,7 @@ function syncShow(){const st=sSt();
   if(syncBusy)return syncPill('⏳ กำลังซิงค์…','warn');
   if(st.err)return syncPill('⚠ ซิงค์ไม่สำเร็จ','danger');
   syncPill(st.dirty?'⏳ รอซิงค์':'✅ ซิงค์แล้ว',st.dirty?'warn':'ok')}
-function syncFill(){const c=sCfg();['syUrl','syTok'].forEach((id,i)=>{const e=document.getElementById(id);if(e&&document.activeElement!==e)e.value=i?c.token:c.url});const a=document.getElementById('syAuto');if(a)a.checked=c.auto!==false;syncShow()}
+function syncFill(){const c=sCfg();['syUrl','syTok'].forEach((id,i)=>{const e=document.getElementById(id);if(e&&document.activeElement!==e)e.value=i?c.token:c.url});const dr=document.getElementById('syDriveRoot');if(dr&&document.activeElement!==dr)dr.value=c.driveRoot||'';const ad=document.getElementById('syAutoDrive');if(ad)ad.checked=c.autoDrive!==false;const a=document.getElementById('syAuto');if(a)a.checked=c.auto!==false;syncShow()}
 function syncPillClick(){syncReady()?syncNow('auto'):setPage('backup')}
 function schedSync(){syncShow();clearTimeout(syncTimer);if(sCfg().auto!==false&&syncReady())syncTimer=setTimeout(()=>syncNow('auto'),3000)}
 async function gas(body){const c=sCfg(),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),120000);
@@ -2173,7 +2185,7 @@ async function syncNow(mode){
     if(!done)sSet({err:'ข้อมูลบน Sheet เปลี่ยนบ่อย กรุณากดซิงค์อีกครั้ง'})
   }catch(e){sSet({err:e.name==='AbortError'?'หมดเวลา':e instanceof SyntaxError?'URL ไม่ถูกต้อง หรือ Deploy ไม่ใช่แบบ Anyone':e.message})}
   finally{syncBusy=false;syncShow()}}
-function syncCfgSave(){const c={url:v('syUrl').trim(),token:v('syTok').trim(),auto:document.getElementById('syAuto').checked};
+function syncCfgSave(){const c={url:v('syUrl').trim(),token:v('syTok').trim(),driveRoot:v('syDriveRoot').trim(),autoDrive:document.getElementById('syAutoDrive')?.checked!==false,auto:document.getElementById('syAuto').checked};
   if(c.url&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(c.url)){alert('URL ต้องเป็นลิงก์ Web App ที่ลงท้ายด้วย /exec');return}
   if(c.url!==sCfg().url){localStorage.removeItem(SYNC_BASE);sSet({rev:0,dirty:hasData(),ok:'',err:''})}
   localStorage.setItem(SYNC_CFG,JSON.stringify(c));syncNow('auto')}
@@ -2190,6 +2202,142 @@ addEventListener('online',()=>syncNow('auto'));addEventListener('offline',syncSh
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(syncTimer);if(sSt().dirty)syncNow('auto')}else syncNow('auto')});
 addEventListener('beforeunload',e=>{if(syncReady()&&sSt().dirty){e.preventDefault();e.returnValue=''}});
 try{navigator.storage?.persist?.()}catch(e){}
+
+/* ===== Google Drive Integration via Apps Script ===== */
+function jobDriveParams(job){
+  const c=sCfg();
+  const yr=job?String(yearOf(job.date)):String(new Date().getFullYear());
+  const folderName=job?`${job.jobNo}${job.title?' - '+job.title:''}`.slice(0,80):'เอกสารทั่วไป';
+  return {rootFolderId:c.driveRoot||'',year:yr,jobFolderName:folderName,folderId:job?.driveFolderId||job?.driveUrl||''};
+}
+async function createJobDriveInModal(id){
+  if(!syncReady()){alert('กรุณาตั้งค่า Apps Script URL และรหัสผ่านในหน้า Backup / Restore ก่อน');return}
+  const jNo=v('fJobNo')||'JOB',jTitle=v('fJobTitle').trim(),jDate=v('fJobDate')||today();
+  const tempJob={jobNo:jNo,title:jTitle,date:jDate,driveFolderId:v('fJobDriveFolderId'),driveUrl:v('fJobDriveUrl')};
+  try{
+    const res=await gas({action:'drive_ensure_job',...jobDriveParams(tempJob)});
+    if(document.getElementById('fJobDriveUrl'))document.getElementById('fJobDriveUrl').value=res.folderUrl||'';
+    if(document.getElementById('fJobDriveFolderId'))document.getElementById('fJobDriveFolderId').value=res.folderId||'';
+    if(id){const j=db.jobs.find(x=>x.id===id);if(j){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId;saveDB()}}
+    alert('สร้าง/เชื่อมโฟลเดอร์ Google Drive เรียบร้อยแล้ว');
+  }catch(e){alert('สร้างโฟลเดอร์ไม่สำเร็จ: '+e.message)}
+}
+async function ensureJobDriveFolder(jobId,silent=false,reopen=false){
+  if(!syncReady()){if(!silent)alert('กรุณาตั้งค่า Apps Script URL และรหัสผ่านในหน้า Backup / Restore ก่อน');return null}
+  const j=db.jobs.find(x=>x.id===jobId);if(!j)return null;
+  try{
+    const res=await gas({action:'drive_ensure_job',...jobDriveParams(j)});
+    j.driveUrl=res.folderUrl||j.driveUrl;
+    j.driveFolderId=res.folderId||j.driveFolderId;
+    saveDB();
+    if(reopen)viewJob(jobId);
+    return res;
+  }catch(e){if(!silent)alert('เชื่อม Google Drive ไม่สำเร็จ: '+e.message);return null}
+}
+function jobDriveSection(jobId){
+  const j=db.jobs.find(x=>x.id===jobId);if(!j)return '';
+  const linked=!!(j.driveUrl||j.driveFolderId);
+  return `<div class="card" style="margin-top:14px;border:2px solid var(--line)">
+    <div class="section-title" style="margin-top:0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <span>📁 ไฟล์ใน Google Drive ของงานนี้</span>
+      <span class="list-actions">
+        ${j.driveUrl?`<a class="btn sm" href="${esc(j.driveUrl)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ Drive</a>`:''}
+        ${syncReady()?`<button type="button" class="btn sm ${linked?'':'primary'}" onclick="${linked?`loadJobDriveFiles('${jobId}',true)`:`ensureJobDriveFolder('${jobId}',false,true)`}">${linked?'🔄 รีเฟรชไฟล์':'📁 สร้างโฟลเดอร์ Drive ('+yearOf(j.date)+'/'+esc(j.jobNo)+')'}</button>`:''}
+      </span>
+    </div>
+    ${syncReady()?`
+      <div class="dropzone" id="jobDriveDrop" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleJobDriveDrop(event,'${jobId}')">
+        <div><b>ลากไฟล์มาวางที่นี่</b> หรือเลือกไฟล์เพื่ออัปโหลดเข้าโฟลเดอร์ Google Drive ของงานนี้</div>
+        <div class="small muted" style="margin:4px 0 8px">ระบบจะสร้างโฟลเดอร์ ${yearOf(j.date)} / ${esc(j.jobNo)} ให้อัตโนมัติหากยังไม่มี (แนะนำไม่เกิน 20 MB/ไฟล์)</div>
+        <input type="file" id="jobDriveFileInput" multiple style="max-width:320px;margin:auto" onchange="uploadJobDriveFiles(this.files,'${jobId}');this.value=''">
+      </div>
+      <div id="jobDriveStatus" class="small muted" style="margin-top:8px"></div>
+      <div id="jobDriveFileList" class="table-wrap" style="margin-top:8px">${linked?'<div class="small muted">กำลังโหลดรายการไฟล์...</div>':'<div class="small muted">ยังไม่ได้สร้างโฟลเดอร์ Drive — กด "สร้างโฟลเดอร์ Drive" หรืออัปโหลดไฟล์เพื่อสร้างอัตโนมัติ</div>'}</div>
+    `:`<div class="notice small">ตั้งค่า Apps Script Web App URL และรหัสผ่านในหน้า <b>Backup / Restore</b> เพื่อใช้งานสร้างโฟลเดอร์และอัปโหลดไฟล์เข้า Google Drive</div>`}
+  </div>`;
+}
+function fmtBytes(b){b=Number(b||0);if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(1)+' MB'}
+function renderJobDriveFiles(files,jobId){
+  const box=document.getElementById('jobDriveFileList');if(!box)return;
+  if(!files||!files.length){box.innerHTML='<div class="empty" style="padding:12px">ยังไม่มีไฟล์ในโฟลเดอร์นี้</div>';return}
+  box.innerHTML=`<table><tr><th>ชื่อไฟล์</th><th class="num">ขนาด</th><th>แก้ไขล่าสุด</th><th></th></tr>${files.map(f=>`<tr><td><b>${esc(f.name)}</b></td><td class="num">${fmtBytes(f.size)}</td><td>${esc(fmtDate(f.updatedAt))}</td><td class="list-actions"><a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">เปิดดู</a><button type="button" class="btn sm danger" onclick="trashJobDriveFile('${f.id}','${jobId}')">ลบ</button></td></tr>`).join('')}</table>`;
+}
+async function loadJobDriveFiles(jobId,createIfMissing=false){
+  const j=db.jobs.find(x=>x.id===jobId),box=document.getElementById('jobDriveFileList');
+  if(!j||!box||!syncReady())return;
+  try{
+    const res=await gas({action:'drive_list_files',...jobDriveParams(j),createIfMissing});
+    if(res.folderUrl&&!j.driveUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId;saveDB()}
+    renderJobDriveFiles(res.files||[],jobId);
+  }catch(e){box.innerHTML=`<div class="notice small">โหลดรายการไฟล์ไม่สำเร็จ: ${esc(e.message)}</div>`}
+}
+function handleJobDriveDrop(ev,jobId){
+  ev.preventDefault();ev.currentTarget.classList.remove('drag');
+  if(ev.dataTransfer?.files?.length)uploadJobDriveFiles(ev.dataTransfer.files,jobId);
+}
+function fileToBase64(file){
+  return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const s=String(r.result||'');res(s.slice(s.indexOf(',')+1))};r.onerror=()=>rej(new Error('อ่านไฟล์ไม่ได้'));r.readAsDataURL(file)});
+}
+async function uploadJobDriveFiles(fileList,jobId){
+  const files=[...(fileList||[])];if(!files.length||!syncReady())return;
+  const j=db.jobs.find(x=>x.id===jobId),st=document.getElementById('jobDriveStatus');
+  if(!j)return;
+  for(let i=0;i<files.length;i++){
+    const f=files[i];
+    if(f.size>25*1024*1024){alert(`ไฟล์ ${f.name} มีขนาดเกิน 25 MB`);continue}
+    if(st)st.textContent=`⏳ กำลังอัปโหลด (${i+1}/${files.length}): ${f.name}...`;
+    try{
+      const base64=await fileToBase64(f);
+      const res=await gas({action:'drive_upload_file',...jobDriveParams(j),fileName:f.name,mimeType:f.type||'application/octet-stream',base64});
+      if(res.folderUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId;saveDB()}
+      renderJobDriveFiles(res.files||[],jobId);
+      if(st)st.innerHTML=`✅ อัปโหลด <b>${esc(res.fileName)}</b> เรียบร้อย`;
+    }catch(e){
+      if(st)st.innerHTML=`⚠ อัปโหลด ${esc(f.name)} ไม่สำเร็จ: ${esc(e.message)}`;
+    }
+  }
+}
+async function trashJobDriveFile(fileId,jobId){
+  if(!confirm('ย้ายไฟล์นี้ไปถังขยะใน Google Drive?'))return;
+  const st=document.getElementById('jobDriveStatus');
+  if(st)st.textContent='⏳ กำลังลบไฟล์...';
+  try{
+    await gas({action:'drive_trash_file',fileId});
+    if(st)st.textContent='✅ ย้ายไฟล์ไปถังขยะแล้ว';
+    loadJobDriveFiles(jobId);
+  }catch(e){if(st)st.textContent='⚠ ลบไฟล์ไม่สำเร็จ: '+e.message}
+}
+async function saveDocumentPDFToDrive(docId,returnJobId=''){
+  if(!syncReady()){alert('กรุณาตั้งค่า Apps Script URL และรหัสผ่านในหน้า Backup / Restore ก่อน');return}
+  const d=db.documents.find(x=>x.id===docId);if(!d)return;
+  const j=db.jobs.find(x=>x.id===d.jobId);
+  const docHtml=buildDocumentPrintHTML(docId,false);
+  try{
+    const res=await gas({action:'drive_save_pdf',...jobDriveParams(j),fileName:`${d.no||d.type}.pdf`,html:docHtml});
+    if(j&&res.folderUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId;saveDB()}
+    if(returnJobId)viewJob(returnJobId);
+    if(confirm(`บันทึก ${res.fileName} ลง Google Drive เรียบร้อยแล้ว
+ต้องการเปิดดูไฟล์ PDF ใน Google Drive เลยหรือไม่?`)){
+      window.open(res.fileUrl,'_blank');
+    }
+  }catch(e){alert('บันทึก PDF ลง Drive ไม่สำเร็จ: '+e.message)}
+}
+async function saveBOQPDFToDrive(groupId,mode='purchase'){
+  if(!syncReady()){alert('กรุณาตั้งค่า Apps Script URL และรหัสผ่านในหน้า Backup / Restore ก่อน');return}
+  const rows=boqResolveRows(groupId,false);if(!rows.length)return;
+  const j=db.jobs.find(x=>x.id===rows[0].jobId);
+  const boqHtml=buildBOQPrintHTML(rows,mode);
+  const fname=`${rows[0].boqNo||'BOQ'}_${mode==='purchase'?'จัดซื้อ':'ภายใน'}.pdf`;
+  try{
+    const res=await gas({action:'drive_save_pdf',...jobDriveParams(j),fileName:fname,html:boqHtml});
+    if(j&&res.folderUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId;saveDB()}
+    if(confirm(`บันทึก ${res.fileName} ลง Google Drive เรียบร้อยแล้ว
+ต้องการเปิดดูไฟล์ PDF ใน Google Drive เลยหรือไม่?`)){
+      window.open(res.fileUrl,'_blank');
+    }
+  }catch(e){alert('บันทึก BOQ PDF ลง Drive ไม่สำเร็จ: '+e.message)}
+}
+
 function init(){
   applyTheme(document.documentElement.classList.contains('dark'));
   localStorage.removeItem('abm_v3_5_modal_draft');

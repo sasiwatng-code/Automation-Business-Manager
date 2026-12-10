@@ -1,13 +1,35 @@
-/** ABM Sync — วางในสคริปต์ที่เปิดจาก Google Sheet (Extensions > Apps Script) */
+/** ABM Sync + Google Drive — วางในสคริปต์ที่เปิดจาก Google Sheet (Extensions > Apps Script) */
 const TOKEN='CHANGE_ME'; // ตั้งรหัสผ่านของคุณ แล้วใส่รหัสเดียวกันในแอป
 const CH=40000;
 /* ไม่ต้องกด Run ในตัวแก้ไข — ใช้ผ่านการ Deploy เป็น Web app เท่านั้น */
-function doGet(){return out({ok:true,msg:'ABM Sync พร้อมใช้งาน'})}
+function doGet(){return out({ok:true,msg:'ABM Sync & Drive พร้อมใช้งาน'})}
 let T0=Date.now();
-function out(o){o=o||{};o.v=2;o.ms=Date.now()-T0;return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}
+function out(o){o=o||{};o.v=3;o.ms=Date.now()-T0;return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}
 function doPost(e){T0=Date.now();const lock=LockService.getScriptLock();
   try{lock.waitLock(30000);const q=JSON.parse(e.postData.contents);
     if(TOKEN==='CHANGE_ME'||q.token!==TOKEN)return out({ok:false,error:'รหัสผ่านไม่ถูกต้อง'});
+    if(q.action==='drive_ensure_job'){const f=ensureJobFolder(q);return out({ok:true,folderId:f.getId(),folderUrl:f.getUrl(),folderName:f.getName()})}
+    if(q.action==='drive_list_files'){
+      const fid=parseFolderId(q.folderId);
+      if(!fid&&!q.createIfMissing)return out({ok:true,files:[]});
+      const f=ensureJobFolder(q);return out({ok:true,folderId:f.getId(),folderUrl:f.getUrl(),files:listFolderFiles(f)})}
+    if(q.action==='drive_save_pdf'){
+      const f=ensureJobFolder(q);
+      const fname=cleanName(q.fileName||'document.pdf');
+      const pdfName=/\.pdf$/i.test(fname)?fname:fname+'.pdf';
+      const blob=Utilities.newBlob(String(q.html||''),MimeType.HTML,pdfName.replace(/\.pdf$/i,'')+'.html').getAs(MimeType.PDF).setName(pdfName);
+      const file=f.createFile(blob);
+      return out({ok:true,folderId:f.getId(),folderUrl:f.getUrl(),fileId:file.getId(),fileUrl:file.getUrl(),fileName:file.getName()})}
+    if(q.action==='drive_upload_file'){
+      const f=ensureJobFolder(q);
+      const fname=cleanName(q.fileName||'file');
+      const bytes=Utilities.base64Decode(String(q.base64||''));
+      const blob=Utilities.newBlob(bytes,q.mimeType||'application/octet-stream',fname);
+      const file=f.createFile(blob);
+      return out({ok:true,folderId:f.getId(),folderUrl:f.getUrl(),fileId:file.getId(),fileUrl:file.getUrl(),fileName:file.getName(),files:listFolderFiles(f)})}
+    if(q.action==='drive_trash_file'){
+      const file=DriveApp.getFileById(parseFolderId(q.fileId));file.setTrashed(true);
+      return out({ok:true})}
     const ss=SpreadsheetApp.getActiveSpreadsheet(),m=meta(ss);
     if(q.action==='status')return out({ok:true,rev:m.rev,updatedAt:m.updatedAt});
     if(q.action==='pull')return out({ok:true,rev:m.rev,updatedAt:m.updatedAt,data:readAll(ss)});
@@ -15,6 +37,22 @@ function doPost(e){T0=Date.now();const lock=LockService.getScriptLock();
       writeAll(ss,q.data);const rev=m.rev+1;saveMeta(ss,rev,q.device);return out({ok:true,rev})}
     return out({ok:false,error:'unknown action'})
   }catch(err){return out({ok:false,error:String(err)})}finally{try{lock.releaseLock()}catch(x){}}}
+function cleanName(s){return String(s||'').replace(/[\\/:*?"<>|]/g,'_').trim()||'Untitled'}
+function parseFolderId(s){s=String(s||'').trim();if(!s)return '';const m=s.match(/[-\w]{25,}/);return m?m[0]:s}
+function getOrCreateFolder(parent,name){const n=cleanName(name);const it=parent.getFoldersByName(n);return it.hasNext()?it.next():parent.createFolder(n)}
+function ensureJobFolder(q){
+  const fid=parseFolderId(q.folderId);
+  if(fid){try{const f=DriveApp.getFolderById(fid);if(!f.isTrashed())return f}catch(e){}}
+  let root=DriveApp.getRootFolder();
+  const rid=parseFolderId(q.rootFolderId);
+  if(rid){try{root=DriveApp.getFolderById(rid)}catch(e){}}
+  else{root=getOrCreateFolder(root,'ABM_Projects')}
+  const yFolder=getOrCreateFolder(root,String(q.year||new Date().getFullYear()));
+  return getOrCreateFolder(yFolder,cleanName(q.jobFolderName||q.jobNo||'JOB'))}
+function listFolderFiles(f){
+  const arr=[],it=f.getFiles();
+  while(it.hasNext()){const x=it.next();arr.push({id:x.getId(),name:x.getName(),url:x.getUrl(),size:x.getSize(),mimeType:x.getMimeType(),updatedAt:x.getLastUpdated().toISOString()})}
+  return arr.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))}
 function sheet(ss,n){return ss.getSheetByName(n)||ss.insertSheet(n)}
 function meta(ss){const s=ss.getSheetByName('_meta');if(!s)return{rev:0,updatedAt:''};const o={};s.getDataRange().getValues().forEach(r=>o[r[0]]=r[1]);return{rev:Number(o.rev)||0,updatedAt:String(o.updatedAt||'')}}
 function saveMeta(ss,rev,dev){const s=sheet(ss,'_meta');s.clear();s.getRange(1,1,3,2).setNumberFormat('@').setValues([['rev',rev],['updatedAt',new Date().toISOString()],['device',dev||'']])}
@@ -41,3 +79,8 @@ function readAll(ss){const d={};
     v.slice(1).forEach(r=>{const s=jc.map(c=>r[c]).join('');if(!s)return;if(n==='_kv')d[r[kc]]=JSON.parse(s);else arr.push(JSON.parse(s))});
     if(n!=='_kv')d[n]=arr});
   return d}
+  function authDrive(){
+  const f = DriveApp.getRootFolder().createFolder('_abm_test');
+  f.setTrashed(true);
+}
+
