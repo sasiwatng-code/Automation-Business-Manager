@@ -857,7 +857,7 @@ function viewJob(id){
     <div class="table-wrap"><table><tr><th>วันที่</th><th>อ้างอิง / วิธี</th><th class="num">ยอดรับ</th><th class="num">WHT</th><th class="num">เงินรับจริง</th><th></th></tr>${[...pays].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(p.ref||'')} <span class="small muted">${esc(p.method||'')}${p.note?' • '+esc(p.note):''}</span></td><td class="num">${money(paymentGross(p))}</td><td class="num">${money(paymentWht(p))}</td><td class="num"><b>${money(paymentCash(p))}</b></td><td class="list-actions"><button class="btn sm" onclick="closeModal();openPaymentModal('${p.id}')">แก้ไข</button><button class="btn sm" onclick="deleteJobPayment('${p.id}','${id}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีรายการรับเงิน</td></tr>'}</table></div>
     <div class="section-title">เอกสาร</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่</th><th>ยอด</th><th></th></tr>${docs.map(d=>`<tr><td>${esc(d.no)}</td><td>${esc(d.type)}</td><td>${esc(fmtDate(d.date))}</td><td class="num">${money(d.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewDocument('${d.id}','${id}')">ดู</button><button class="btn sm" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${id}')">แก้ไข</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button>${syncReady()?`<button class="btn sm ok" onclick="saveDocumentPDFToDrive('${d.id}','${id}')">☁ PDF</button>`:''}<button class="btn sm danger" onclick="deleteJobDocument('${d.id}','${id}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มีเอกสาร</td></tr>'}</table></div><div class="section-title">BOQ / จัดซื้อ</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>รายการ</th><th>ยอดต้นทุน</th><th></th></tr>${boqGroups(boq).map(g=>`<tr><td>${esc(g.no)}</td><td>BOQ</td><td>${g.items.length} รายการ</td><td class="num">${money(g.items.reduce((s,x)=>s+Number(x.costTotal||0),0))}</td><td class="list-actions"><button class="btn sm" onclick="viewBOQ('${g.id}','${id}')">ดู</button><button class="btn sm" onclick="boqEditFromJob('${g.items[0].id}','${id}')">แก้ไข</button><button class="btn sm" onclick="printBOQ('${g.id}','internal')">พิมพ์ภายใน</button><button class="btn sm" onclick="printBOQ('${g.id}','purchase')">พิมพ์จัดซื้อ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มี BOQ</td></tr>'}</table></div><div class="section-title">Purchase</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>วันที่</th><th>Supplier</th><th class="num">จำนวนรายการ</th><th class="num">ยอดซื้อ</th><th></th></tr>${purs.map(p=>`<tr><td><b>${esc(p.no)}</b></td><td>${esc(p.date)}</td><td>${esc(supplierName(p.supplierId))}</td><td class="num">${(p.items||[]).length}</td><td class="num">${money(p.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewPurchase('${p.id}','${id}')">ดู</button><button class="btn sm" onclick="closeModal();openPurchaseModal('${p.id}')">แก้ไข</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีรายการซื้อ</td></tr>'}</table></div>${estimateJobSection(id)}${jobDriveSection(id)}`,
     `<button class="btn" onclick="closeModal()">ปิด</button><button class="btn ${j.starred?'warn':''}" onclick="toggleJobStar('${j.id}',true)">${j.starred?'★ ติดดาวแล้ว':'☆ ติดดาว'}</button><button class="btn" onclick="closeModal();openDocumentModal('IV',null,'${id}',bestSourceDocument('IV','${id}',''))">＋ IV</button><button class="btn" onclick="closeModal();openDocumentModal('BL',null,'${id}',bestSourceDocument('BL','${id}',''))">＋ BL</button><button class="btn" onclick="closeModal();openDocumentModal('RE',null,'${id}',bestSourceDocument('RE','${id}',''))">＋ ใบเสร็จ</button><button class="btn" onclick="closeModal();openEstimateModal(null,'${id}')">＋ ประเมินราคา</button><button class="btn" onclick="closeModal();boqNewFromJob('${id}')">＋ BOQ</button>${jobFinancial(id).status==='paid'?'':`<button class="btn" onclick="closeModal();openPaymentModal(null,'','${id}')">＋ รับเงิน</button>`}<button class="btn" onclick="closeModal();openPurchaseModal(null,'${id}')">＋ Purchase</button><button class="btn primary" onclick="closeModal();openQuotationModal(null,'${id}')">＋ QT</button>`);
-  if(syncReady()&&(j.driveFolderId||j.driveUrl))loadJobDriveFiles(id);
+  window._jobDriveStack=[];if(syncReady()&&(j.driveFolderId||j.driveUrl))loadJobDriveFiles(id);
 }
 
 // ================= ใบงานประเมินราคา (ผูกกับ JOB) =================
@@ -2234,6 +2234,10 @@ async function ensureJobDriveFolder(jobId,silent=false,reopen=false){
     return res;
   }catch(e){if(!silent)alert('เชื่อม Google Drive ไม่สำเร็จ: '+e.message);return null}
 }
+function jobDriveCurrentSubId(){
+  const st=window._jobDriveStack||[];
+  return st.length?st[st.length-1].id:'';
+}
 function jobDriveSection(jobId){
   const j=db.jobs.find(x=>x.id===jobId);if(!j)return '';
   const linked=!!(j.driveUrl||j.driveFolderId);
@@ -2242,7 +2246,7 @@ function jobDriveSection(jobId){
       <span>📁 ไฟล์ใน Google Drive ของงานนี้</span>
       <span class="list-actions">
         ${j.driveUrl?`<a class="btn sm" href="${esc(j.driveUrl)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ Drive</a>`:''}
-        ${syncReady()?`<button type="button" class="btn sm ${linked?'':'primary'}" onclick="${linked?`loadJobDriveFiles('${jobId}',true)`:`ensureJobDriveFolder('${jobId}',false,true)`}">${linked?'🔄 รีเฟรชไฟล์':'📁 สร้างโฟลเดอร์ Drive ('+yearOf(j.date)+'/'+esc(j.jobNo)+')'}</button>`:''}
+        ${syncReady()?`<button type="button" class="btn sm" onclick="createJobSubFolder('${jobId}')">＋ โฟลเดอร์ย่อย</button><button type="button" class="btn sm ${linked?'':'primary'}" onclick="${linked?`loadJobDriveFiles('${jobId}',true)`:`ensureJobDriveFolder('${jobId}',false,true)`}">${linked?'🔄 รีเฟรช':'📁 สร้างโฟลเดอร์ Drive ('+yearOf(j.date)+'/'+esc(j.jobNo)+')'}</button>`:''}
       </span>
     </div>
     ${syncReady()?`
@@ -2251,25 +2255,64 @@ function jobDriveSection(jobId){
         <div class="small muted" style="margin:4px 0 8px">ระบบจะสร้างโฟลเดอร์ ${yearOf(j.date)} / ${esc(j.jobNo)} ให้อัตโนมัติหากยังไม่มี (แนะนำไม่เกิน 20 MB/ไฟล์)</div>
         <input type="file" id="jobDriveFileInput" multiple style="max-width:320px;margin:auto" onchange="uploadJobDriveFiles(this.files,'${jobId}');this.value=''">
       </div>
-      <div id="jobDriveStatus" class="small muted" style="margin-top:8px"></div>
+      <div id="jobDriveBreadcrumb" style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"></div>
+      <div id="jobDriveStatus" class="small muted" style="margin-top:6px"></div>
       <div id="jobDriveFileList" class="table-wrap" style="margin-top:8px">${linked?'<div class="small muted">กำลังโหลดรายการไฟล์...</div>':'<div class="small muted">ยังไม่ได้สร้างโฟลเดอร์ Drive — กด "สร้างโฟลเดอร์ Drive" หรืออัปโหลดไฟล์เพื่อสร้างอัตโนมัติ</div>'}</div>
     `:`<div class="notice small">ตั้งค่า Apps Script Web App URL และรหัสผ่านในหน้า <b>Backup / Restore</b> เพื่อใช้งานสร้างโฟลเดอร์และอัปโหลดไฟล์เข้า Google Drive</div>`}
   </div>`;
 }
 function fmtBytes(b){b=Number(b||0);if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(1)+' MB'}
-function renderJobDriveFiles(files,jobId){
+function renderJobDriveBreadcrumb(jobId){
+  const bc=document.getElementById('jobDriveBreadcrumb');if(!bc)return;
+  const st=window._jobDriveStack||[];
+  if(!st.length){bc.innerHTML='';return}
+  bc.innerHTML=`<button type="button" class="btn sm" onclick="popJobDriveFolder('${jobId}',-1)">← กลับ</button>`+
+    `<button type="button" class="btn sm" onclick="popJobDriveFolder('${jobId}',0)">📁 โฟลเดอร์หลักงาน</button>`+
+    st.map((x,i)=>`<span class="muted">/</span><button type="button" class="btn sm ${i===st.length-1?'primary':''}" onclick="popJobDriveFolder('${jobId}',${i+1})">📁 ${esc(x.name)}</button>`).join('');
+}
+function openJobSubFolder(id,name,jobId){
+  window._jobDriveStack=window._jobDriveStack||[];
+  window._jobDriveStack.push({id,name});
+  loadJobDriveFiles(jobId);
+}
+function popJobDriveFolder(jobId,level){
+  window._jobDriveStack=window._jobDriveStack||[];
+  if(level<0)window._jobDriveStack.pop();
+  else window._jobDriveStack=window._jobDriveStack.slice(0,level);
+  loadJobDriveFiles(jobId);
+}
+function renderJobDriveFiles(res,jobId){
   const box=document.getElementById('jobDriveFileList');if(!box)return;
-  if(!files||!files.length){box.innerHTML='<div class="empty" style="padding:12px">ยังไม่มีไฟล์ในโฟลเดอร์นี้</div>';return}
-  box.innerHTML=`<table><tr><th>ชื่อไฟล์</th><th class="num">ขนาด</th><th>แก้ไขล่าสุด</th><th></th></tr>${files.map(f=>`<tr><td><b>${esc(f.name)}</b></td><td class="num">${fmtBytes(f.size)}</td><td>${esc(fmtDate(f.updatedAt))}</td><td class="list-actions"><a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">เปิดดู</a><button type="button" class="btn sm danger" onclick="trashJobDriveFile('${f.id}','${jobId}')">ลบ</button></td></tr>`).join('')}</table>`;
+  renderJobDriveBreadcrumb(jobId);
+  const folders=Array.isArray(res)?[]:(res.folders||[]);
+  const files=Array.isArray(res)?res:(res.files||[]);
+  if(!folders.length&&!files.length){box.innerHTML='<div class="empty" style="padding:12px">ยังไม่มีโฟลเดอร์ย่อยหรือไฟล์ในโฟลเดอร์นี้</div>';return}
+  const folderRows=folders.map(f=>`<tr><td><span style="margin-right:4px">📁</span><a href="javascript:void(0)" onclick="openJobSubFolder('${f.id}','${esc(f.name).replace(/'/g,"\\'")}','${jobId}')" style="font-weight:700">${esc(f.name)}</a></td><td class="num muted">โฟลเดอร์</td><td>${esc(fmtDate(f.updatedAt))}</td><td class="list-actions"><button type="button" class="btn sm primary" onclick="openJobSubFolder('${f.id}','${esc(f.name).replace(/'/g,"\\'")}','${jobId}')">เปิด</button><a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">เปิดใน Drive</a></td></tr>`).join('');
+  const fileRows=files.map(f=>`<tr><td><b>${esc(f.name)}</b></td><td class="num">${fmtBytes(f.size)}</td><td>${esc(fmtDate(f.updatedAt))}</td><td class="list-actions"><a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">เปิดดู</a><button type="button" class="btn sm danger" onclick="trashJobDriveFile('${f.id}','${jobId}')">ลบ</button></td></tr>`).join('');
+  box.innerHTML=`<table><tr><th>ชื่อโฟลเดอร์ / ไฟล์</th><th class="num">ขนาด</th><th>แก้ไขล่าสุด</th><th></th></tr>${folderRows}${fileRows}</table>`;
 }
 async function loadJobDriveFiles(jobId,createIfMissing=false){
   const j=db.jobs.find(x=>x.id===jobId),box=document.getElementById('jobDriveFileList');
   if(!j||!box||!syncReady())return;
+  box.innerHTML='<div class="small muted">กำลังโหลดรายการ...</div>';
   try{
-    const res=await gas({action:'drive_list_files',...jobDriveParams(j),createIfMissing});
+    const res=await gas({action:'drive_list_files',...jobDriveParams(j),subFolderId:jobDriveCurrentSubId(),createIfMissing});
     if(res.folderUrl&&!j.driveUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId;saveDB()}
-    renderJobDriveFiles(res.files||[],jobId);
+    renderJobDriveFiles(res,jobId);
   }catch(e){box.innerHTML=`<div class="notice small">โหลดรายการไฟล์ไม่สำเร็จ: ${esc(e.message)}</div>`}
+}
+async function createJobSubFolder(jobId){
+  const name=prompt('ชื่อโฟลเดอร์ย่อยที่ต้องการสร้าง (เช่น Drawings, Manual, Photos):');
+  if(!name||!name.trim())return;
+  const j=db.jobs.find(x=>x.id===jobId),st=document.getElementById('jobDriveStatus');
+  if(!j||!syncReady())return;
+  if(st)st.textContent='⏳ กำลังสร้างโฟลเดอร์ย่อย...';
+  try{
+    const res=await gas({action:'drive_create_subfolder',...jobDriveParams(j),subFolderId:jobDriveCurrentSubId(),name:name.trim()});
+    if(res.folderUrl&&!j.driveUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId;saveDB()}
+    renderJobDriveFiles(res,jobId);
+    if(st)st.textContent=`✅ สร้างโฟลเดอร์ "${name.trim()}" เรียบร้อย`;
+  }catch(e){if(st)st.textContent='⚠ สร้างโฟลเดอร์ย่อยไม่สำเร็จ: '+e.message}
 }
 function handleJobDriveDrop(ev,jobId){
   ev.preventDefault();ev.currentTarget.classList.remove('drag');
@@ -2288,9 +2331,9 @@ async function uploadJobDriveFiles(fileList,jobId){
     if(st)st.textContent=`⏳ กำลังอัปโหลด (${i+1}/${files.length}): ${f.name}...`;
     try{
       const base64=await fileToBase64(f);
-      const res=await gas({action:'drive_upload_file',...jobDriveParams(j),fileName:f.name,mimeType:f.type||'application/octet-stream',base64});
+      const res=await gas({action:'drive_upload_file',...jobDriveParams(j),subFolderId:jobDriveCurrentSubId(),fileName:f.name,mimeType:f.type||'application/octet-stream',base64});
       if(res.folderUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId;saveDB()}
-      renderJobDriveFiles(res.files||[],jobId);
+      renderJobDriveFiles(res,jobId);
       if(st)st.innerHTML=`✅ อัปโหลด <b>${esc(res.fileName)}</b> เรียบร้อย`;
     }catch(e){
       if(st)st.innerHTML=`⚠ อัปโหลด ${esc(f.name)} ไม่สำเร็จ: ${esc(e.message)}`;

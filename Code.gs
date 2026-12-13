@@ -11,22 +11,27 @@ function doPost(e){T0=Date.now();const lock=LockService.getScriptLock();
     if(q.action==='drive_ensure_job'){const f=ensureJobFolder(q);return out({ok:true,folderId:f.getId(),folderUrl:f.getUrl(),folderName:f.getName()})}
     if(q.action==='drive_list_files'){
       const fid=parseFolderId(q.folderId);
-      if(!fid&&!q.createIfMissing)return out({ok:true,files:[]});
-      const f=ensureJobFolder(q);return out({ok:true,folderId:f.getId(),folderUrl:f.getUrl(),files:listFolderFiles(f)})}
+      if(!fid&&!q.createIfMissing)return out({ok:true,folders:[],files:[]});
+      const rootJob=ensureJobFolder(q),target=targetSubFolder(rootJob,q.subFolderId);
+      return out({ok:true,folderId:rootJob.getId(),folderUrl:rootJob.getUrl(),currentFolderId:target.getId(),currentFolderUrl:target.getUrl(),folders:listSubFolders(target),files:listFolderFiles(target)})}
+    if(q.action==='drive_create_subfolder'){
+      const rootJob=ensureJobFolder(q),target=targetSubFolder(rootJob,q.subFolderId);
+      const sub=getOrCreateFolder(target,q.name||'New Folder');
+      return out({ok:true,folderId:rootJob.getId(),folderUrl:rootJob.getUrl(),subFolderId:sub.getId(),subFolderUrl:sub.getUrl(),folders:listSubFolders(target),files:listFolderFiles(target)})}
     if(q.action==='drive_save_pdf'){
-      const f=ensureJobFolder(q);
+      const rootJob=ensureJobFolder(q),target=targetSubFolder(rootJob,q.subFolderId);
       const fname=cleanName(q.fileName||'document.pdf');
       const pdfName=/\.pdf$/i.test(fname)?fname:fname+'.pdf';
       const blob=Utilities.newBlob(String(q.html||''),MimeType.HTML,pdfName.replace(/\.pdf$/i,'')+'.html').getAs(MimeType.PDF).setName(pdfName);
-      const file=f.createFile(blob);
-      return out({ok:true,folderId:f.getId(),folderUrl:f.getUrl(),fileId:file.getId(),fileUrl:file.getUrl(),fileName:file.getName()})}
+      const file=target.createFile(blob);
+      return out({ok:true,folderId:rootJob.getId(),folderUrl:rootJob.getUrl(),fileId:file.getId(),fileUrl:file.getUrl(),fileName:file.getName()})}
     if(q.action==='drive_upload_file'){
-      const f=ensureJobFolder(q);
+      const rootJob=ensureJobFolder(q),target=targetSubFolder(rootJob,q.subFolderId);
       const fname=cleanName(q.fileName||'file');
       const bytes=Utilities.base64Decode(String(q.base64||''));
       const blob=Utilities.newBlob(bytes,q.mimeType||'application/octet-stream',fname);
-      const file=f.createFile(blob);
-      return out({ok:true,folderId:f.getId(),folderUrl:f.getUrl(),fileId:file.getId(),fileUrl:file.getUrl(),fileName:file.getName(),files:listFolderFiles(f)})}
+      const file=target.createFile(blob);
+      return out({ok:true,folderId:rootJob.getId(),folderUrl:rootJob.getUrl(),fileId:file.getId(),fileUrl:file.getUrl(),fileName:file.getName(),folders:listSubFolders(target),files:listFolderFiles(target)})}
     if(q.action==='drive_trash_file'){
       const file=DriveApp.getFileById(parseFolderId(q.fileId));file.setTrashed(true);
       return out({ok:true})}
@@ -49,6 +54,14 @@ function ensureJobFolder(q){
   else{root=getOrCreateFolder(root,'ABM_Projects')}
   const yFolder=getOrCreateFolder(root,String(q.year||new Date().getFullYear()));
   return getOrCreateFolder(yFolder,cleanName(q.jobFolderName||q.jobNo||'JOB'))}
+function targetSubFolder(rootJob,subId){
+  const sid=parseFolderId(subId);
+  if(sid){try{const sf=DriveApp.getFolderById(sid);if(!sf.isTrashed())return sf}catch(e){}}
+  return rootJob}
+function listSubFolders(f){
+  const arr=[],it=f.getFolders();
+  while(it.hasNext()){const x=it.next();arr.push({id:x.getId(),name:x.getName(),url:x.getUrl(),updatedAt:x.getLastUpdated().toISOString()})}
+  return arr.sort((a,b)=>a.name.localeCompare(b.name,'th'))}
 function listFolderFiles(f){
   const arr=[],it=f.getFiles();
   while(it.hasNext()){const x=it.next();arr.push({id:x.getId(),name:x.getName(),url:x.getUrl(),size:x.getSize(),mimeType:x.getMimeType(),updatedAt:x.getLastUpdated().toISOString()})}
@@ -79,8 +92,3 @@ function readAll(ss){const d={};
     v.slice(1).forEach(r=>{const s=jc.map(c=>r[c]).join('');if(!s)return;if(n==='_kv')d[r[kc]]=JSON.parse(s);else arr.push(JSON.parse(s))});
     if(n!=='_kv')d[n]=arr});
   return d}
-  function authDrive(){
-  const f = DriveApp.getRootFolder().createFolder('_abm_test');
-  f.setTrashed(true);
-}
-
