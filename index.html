@@ -16,7 +16,7 @@
   --soft:#f9fafb; --input-bg:#fff; --input-line:#d1d5db;
   --alert-bg:#eff6ff; --alert-line:#bfdbfe; --alert-text:#1e40af;
   --notice-bg:#fffbeb; --notice-line:#fde68a; --notice-text:#92400e;
-  --badge-bg:#eef2ff; --badge-text:#3730a3; --star-row:#fffbeb;
+  --badge-bg:#eef2ff; --badge-text:#3730a3; --star-row:#fffbeb; --subtotal-bg:#f1f5f9; --total-bg:#e2e8f0;
 }
 html.dark{
   --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#f1f5f9; --muted:#94a3b8;
@@ -25,7 +25,7 @@ html.dark{
   --soft:#162032; --input-bg:#0f172a; --input-line:#475569;
   --alert-bg:#172554; --alert-line:#1e40af; --alert-text:#bfdbfe;
   --notice-bg:#451a03; --notice-line:#92400e; --notice-text:#fde68a;
-  --badge-bg:#312e81; --badge-text:#c7d2fe; --star-row:rgba(245,158,11,.13);
+  --badge-bg:#312e81; --badge-text:#c7d2fe; --star-row:rgba(245,158,11,.13); --subtotal-bg:#273549; --total-bg:#334155;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -82,6 +82,8 @@ html.dark .badge.ok{background:#064e3b;color:#a7f3d0}
 html.dark .badge.warn{background:#451a03;color:#fde68a}
 html.dark .badge.danger{background:#450a0a;color:#fecaca}
 .starred-row{background:var(--star-row)}
+.subtotal-row{background:var(--subtotal-bg);font-weight:700}
+.total-row{background:var(--total-bg);font-weight:800}
 .muted{color:var(--muted)}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
@@ -161,6 +163,8 @@ html.dark #syncPill.danger{background:#450a0a;color:#fecaca;border-color:#dc2626
 .dropzone.drag{border-color:var(--primary);background:var(--alert-bg)}
 @media print{
   html,html.dark,body{background:#fff!important;color:#111!important}
+  .subtotal-row{background:#f1f5f9!important;color:#111!important}
+  .total-row{background:#e2e8f0!important;color:#111!important}
   .sidebar,.sidebar-backdrop,.topbar,.mobile-bottom-nav,.no-print{display:none!important}
   .content{padding:0;max-width:none}
   .print-area{display:block!important}
@@ -1903,9 +1907,9 @@ function renderTaxSummary(){
         html+=`<tr style="color:var(--muted,#64748b)"><td></td><td colspan="2" class="small">↳ ${esc(p.date)} • ${esc(jobNo(p.jobId))}${doc?' • '+esc(doc.no):''}${re?' • '+esc(re.no):''}</td><td></td><td class="num small">${money(paymentGross(p))}</td><td class="num small">${money(paymentWht(p))}</td><td class="num small">${money(paymentGross(p)-paymentWht(p))}</td></tr>`;
       });
     });
-    html+=`<tr style="background:#f1f5f9;font-weight:700"><td colspan="3">รวม ${esc(t)}</td><td class="num">${sub.count}</td><td class="num">${money(sub.gross)}</td><td class="num">${money(sub.wht)}</td><td class="num">${money(sub.net)}</td></tr>`;
+    html+=`<tr class="subtotal-row"><td colspan="3">รวม ${esc(t)}</td><td class="num">${sub.count}</td><td class="num">${money(sub.gross)}</td><td class="num">${money(sub.wht)}</td><td class="num">${money(sub.net)}</td></tr>`;
   });
-  if(list.length)html+=`<tr style="background:#e2e8f0;font-weight:800"><td colspan="3">รวมทั้งหมด ปี ${y}${type?' • '+esc(type):''}</td><td class="num">${tot.count}</td><td class="num">${money(tot.gross)}</td><td class="num">${money(tot.wht)}</td><td class="num">${money(tot.net)}</td></tr>`;
+  if(list.length)html+=`<tr class="total-row"><td colspan="3">รวมทั้งหมด ปี ${y}${type?' • '+esc(type):''}</td><td class="num">${tot.count}</td><td class="num">${money(tot.gross)}</td><td class="num">${money(tot.wht)}</td><td class="num">${money(tot.net)}</td></tr>`;
   document.getElementById('taxSummaryTable').innerHTML=html||'<tr><td colspan="7" class="empty">ไม่มีรายการรับเงินตามเงื่อนไขที่เลือก</td></tr>';
   document.getElementById('tsGross').textContent=money(tot.gross);document.getElementById('tsWht').textContent=money(tot.wht);document.getElementById('tsNet').textContent=money(tot.net);document.getElementById('tsCount').textContent=tot.count;
   document.getElementById('tsCustomers').textContent=`${new Set(list.map(g=>g.cid||g.name)).size} ราย`;
