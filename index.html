@@ -227,7 +227,7 @@ html.dark #syncPill.danger{background:#450a0a;color:#fecaca;border-color:#dc2626
           <div class="card stat"><div class="label">หัก ณ ที่จ่าย</div><div class="value" id="dashWht">0</div><div class="hint">ภาษีที่ลูกค้าหักไว้</div></div>
           <div class="card stat"><div class="label">ต้นทุนซื้อ</div><div class="value" id="dashCost">0</div><div class="hint">จากรายการซื้อที่ผูกกับงาน</div></div>
           <div class="card stat"><div class="label">กำไรจากงาน</div><div class="value" id="dashProfit">0</div><div class="hint">รายได้ - ต้นทุนซื้อ</div></div>
-          <div class="card stat"><div class="label">ค้างรับ</div><div class="value" id="dashReceivable">0</div><div class="hint">ยอดงาน - รับเงิน (ไม่นับงานร่าง/รออนุมัติ/ยกเลิก)</div></div>
+          <div class="card stat"><div class="label">ค้างรับ</div><div class="value" id="dashReceivable">0</div><div class="hint" id="dashReceivableHint">ยอดงาน - รับเงิน (ไม่นับงานร่าง/รออนุมัติ/ยกเลิก)</div></div>
         </div>
         <div class="quick">
           <button onclick="openJobModal()"><strong>＋ สร้าง JOB</strong><span class="muted small">เริ่มงานใหม่</span></button>
@@ -395,8 +395,9 @@ html.dark #syncPill.danger{background:#450a0a;color:#fecaca;border-color:#dc2626
           <label style="width:130px;margin:0">ปี<select id="reportYear" onchange="renderReports()"></select></label>
           <span class="spacer"></span><button class="btn" onclick="printReport()">พิมพ์รายงาน</button>
         </div>
+        <div class="notice" style="margin-bottom:12px">รายได้นับตาม<b>วันที่รับเงิน</b> และต้นทุนนับตาม<b>วันที่ซื้อ</b> • งานที่เปิดปีก่อนแต่รับเงินหรือซื้อของในปีนี้จะแสดงป้าย <b>เปิดปี XXXX</b> พร้อมเทียบ <b>กำไรสะสมทั้งงาน</b> ให้อัตโนมัติ</div>
         <div class="cards">
-          <div class="card stat"><div class="label">งานทั้งหมด</div><div class="value" id="repJobs">0</div></div>
+          <div class="card stat"><div class="label">งานที่มีความเคลื่อนไหว</div><div class="value" id="repJobs">0</div><div class="hint" id="repJobsHint">เปิดปีนี้หรือรับเงิน/ซื้อในปีนี้</div></div>
           <div class="card stat"><div class="label">รายได้</div><div class="value" id="repIncome">0</div></div>
           <div class="card stat"><div class="label">ต้นทุน</div><div class="value" id="repCost">0</div></div>
           <div class="card stat"><div class="label">กำไร</div><div class="value" id="repProfit">0</div></div>
@@ -1826,13 +1827,19 @@ function renderDashboard(){
   const pays=db.payments.filter(p=>yearOf(p.date)===y), income=pays.reduce((s,p)=>s+paymentGross(p),0), cash=pays.reduce((s,p)=>s+paymentCash(p),0), wht=pays.reduce((s,p)=>s+paymentWht(p),0);
   const cost=db.purchases.filter(p=>yearOf(p.date)===y).reduce((s,p)=>s+Number(p.total||0),0);
   const jobIds=new Set(db.jobs.map(j=>j.id));
-  const receivable=db.jobs.filter(j=>yearOf(j.date)===y).reduce((s,j)=>s+jobFinancial(j.id).receivable,0)
-    +db.documents.filter(d=>yearOf(d.date)===y&&!jobIds.has(d.jobId)&&(d.type==='IV'||(d.type==='BL'&&!d.sourceDocId))).reduce((s,d)=>s+docBalance(d),0); // เอกสารที่ไม่ผูก JOB
+  const recThisYear=db.jobs.filter(j=>yearOf(j.date)===y).reduce((s,j)=>s+jobFinancial(j.id).receivable,0)
+    +db.documents.filter(d=>yearOf(d.date)===y&&!jobIds.has(d.jobId)&&(d.type==='IV'||(d.type==='BL'&&!d.sourceDocId))).reduce((s,d)=>s+docBalance(d),0);
+  const recCarryOver=db.jobs.filter(j=>yearOf(j.date)<y).reduce((s,j)=>s+jobFinancial(j.id).receivable,0)
+    +db.documents.filter(d=>yearOf(d.date)<y&&!jobIds.has(d.jobId)&&(d.type==='IV'||(d.type==='BL'&&!d.sourceDocId))).reduce((s,d)=>s+docBalance(d),0);
+  const receivable=recThisYear+recCarryOver;
   document.getElementById('dashIncome').textContent=money(income);document.getElementById('dashCash').textContent=money(cash);document.getElementById('dashWht').textContent=money(wht);document.getElementById('dashCost').textContent=money(cost);document.getElementById('dashProfit').textContent=money(income-cost);document.getElementById('dashReceivable').textContent=money(receivable);
+  const rh=document.getElementById('dashReceivableHint');
+  if(rh)rh.textContent=recCarryOver>0?`รวมยอดยกมาจากปีก่อน ${money(recCarryOver)} บาท`:'ยอดงาน - รับเงิน (ไม่นับงานร่าง/รออนุมัติ/ยกเลิก)';
   const vals=Array.from({length:12},(_,m)=>pays.filter(p=>new Date(p.date).getMonth()===m).reduce((s,p)=>s+paymentGross(p),0));const max=Math.max(1,...vals);
   document.getElementById('incomeChart').innerHTML=vals.map((v,i)=>`<div class="bar" style="height:${Math.max(4,(v/max)*200)}px"><span>${i+1}</span></div>`).join('');
-  const dashJobs=[...db.jobs.filter(j=>j.starred),...db.jobs.filter(j=>!j.starred&&yearOf(j.date)===y)].slice(0,8);
-  document.getElementById('recentJobs').innerHTML=dashJobs.map(j=>`<div onclick="viewJob('${j.id}')" style="padding:8px 6px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;${j.starred?'background:var(--star-row)':''}"><div><span style="color:${j.starred?'#f59e0b':'#d1d5db'};margin-right:4px">${j.starred?'★':'☆'}</span><b>${esc(j.jobNo)}</b><div class="small muted">${esc(j.title)}</div></div><span class="badge">${esc(j.status)}</span></div>`).join('')||'<div class="empty">ยังไม่มีงาน</div>';
+  const activePayJobIds=new Set(pays.map(p=>p.jobId).filter(Boolean));
+  const dashJobs=[...db.jobs.filter(j=>j.starred),...db.jobs.filter(j=>!j.starred&&(yearOf(j.date)===y||activePayJobIds.has(j.id)))].slice(0,8);
+  document.getElementById('recentJobs').innerHTML=dashJobs.map(j=>{const cross=yearOf(j.date)!==y;return `<div onclick="viewJob('${j.id}')" style="padding:8px 6px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;${j.starred?'background:var(--star-row)':''}"><div><span style="color:${j.starred?'#f59e0b':'#d1d5db'};margin-right:4px">${j.starred?'★':'☆'}</span><b>${esc(j.jobNo)}</b>${cross?` <span class="badge warn">เปิดปี ${yearOf(j.date)}</span>`:''}<div class="small muted">${esc(j.title)}</div></div><span class="badge">${esc(j.status)}</span></div>`}).join('')||'<div class="empty">ยังไม่มีงาน</div>';
 }
 
 function taxDefaults(y){
@@ -1957,22 +1964,45 @@ function years(){
 function fillYearSelect(id,selected){
   const e=document.getElementById(id);if(!e)return;const ys=years();e.innerHTML=ys.map(y=>`<option value="${y}" ${Number(y)===Number(selected||new Date().getFullYear())?'selected':''}>${y}</option>`).join('');
 }
+function reportYearJobs(y){
+  const pays=db.payments.filter(p=>yearOf(p.date)===y);
+  const purs=db.purchases.filter(p=>yearOf(p.date)===y);
+  const activeIds=new Set([...pays.map(p=>p.jobId),...purs.map(p=>p.jobId)].filter(Boolean));
+  const js=db.jobs.filter(j=>yearOf(j.date)===y||activeIds.has(j.id));
+  const crossCount=js.filter(j=>yearOf(j.date)!==y).length;
+  return {js,pays,purs,crossCount};
+}
 function renderReports(){
   fillYearSelect('reportYear',document.getElementById('reportYear')?.value);
   const y=Number(document.getElementById('reportYear')?.value||new Date().getFullYear());
-  const js=db.jobs.filter(j=>yearOf(j.date)===y), pays=db.payments.filter(p=>yearOf(p.date)===y), purs=db.purchases.filter(p=>yearOf(p.date)===y);
+  const {js,pays,purs,crossCount}=reportYearJobs(y);
   const income=pays.reduce((s,p)=>s+paymentGross(p),0),cost=purs.reduce((s,p)=>s+Number(p.total||0),0);
   document.getElementById('repJobs').textContent=js.length;document.getElementById('repIncome').textContent=money(income);document.getElementById('repCost').textContent=money(cost);document.getElementById('repProfit').textContent=money(income-cost);
-  const rows=js.map(j=>{const inc=pays.filter(p=>p.jobId===j.id).reduce((s,p)=>s+paymentGross(p),0),co=purs.filter(p=>p.jobId===j.id).reduce((s,p)=>s+Number(p.total||0),0);return {j,inc,co}}).filter(x=>x.inc||x.co);
-  document.getElementById('repJobTable').innerHTML=rows.length?rows.map(x=>`<tr><td>${esc(x.j.jobNo)}</td><td>${esc(x.j.title)}</td><td class="num">${money(x.inc)}</td><td class="num">${money(x.co)}</td><td class="num">${money(x.inc-x.co)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">ยังไม่มีข้อมูล</td></tr>';
+  const jh=document.getElementById('repJobsHint');
+  if(jh)jh.textContent=crossCount>0?`รวมงานข้ามปี ${crossCount} งาน`:'เปิดปีนี้หรือรับเงิน/ซื้อในปีนี้';
+  const rows=js.map(j=>{
+    const inc=pays.filter(p=>p.jobId===j.id).reduce((s,p)=>s+paymentGross(p),0);
+    const co=purs.filter(p=>p.jobId===j.id).reduce((s,p)=>s+Number(p.total||0),0);
+    const allInc=db.payments.filter(p=>p.jobId===j.id).reduce((s,p)=>s+paymentGross(p),0);
+    const allCo=db.purchases.filter(p=>p.jobId===j.id).reduce((s,p)=>s+Number(p.total||0),0);
+    return {j,inc,co,allProfit:allInc-allCo,cross:yearOf(j.date)!==y};
+  }).filter(x=>x.inc||x.co);
+  document.getElementById('repJobTable').innerHTML=rows.length?rows.map(x=>`<tr><td><b>${esc(x.j.jobNo)}</b>${x.cross?`<div><span class="badge warn">เปิดปี ${yearOf(x.j.date)}</span></div>`:''}</td><td>${esc(x.j.title)}</td><td class="num">${money(x.inc)}</td><td class="num">${money(x.co)}</td><td class="num">${money(x.inc-x.co)}${x.cross?`<div class="small muted">สะสมทั้งงาน ${money(x.allProfit)}</div>`:''}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">ยังไม่มีข้อมูล</td></tr>';
   const by={};pays.forEach(p=>{const typ=db.jobs.find(j=>j.id===p.jobId)?.incomeType||'40(8)';by[typ]=(by[typ]||0)+paymentGross(p)});document.getElementById('repIncomeType').innerHTML=Object.entries(by).sort().map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${money(v)}</td></tr>`).join('')||'<tr><td colspan="2" class="empty">ยังไม่มีข้อมูล</td></tr>';
 }
 function printReport(){
-  const y=document.getElementById('reportYear').value; const old=document.body.innerHTML;
-  const js=db.jobs.filter(j=>yearOf(j.date)===Number(y));let html2=`<div style="font-family:Arial,sans-serif;padding:25px"><h1>${esc(db.settings.companyName||'รายงานธุรกิจ')}</h1><h2>สรุปรายงานปี ${y}</h2>`;
-  const pays=db.payments.filter(p=>yearOf(p.date)===Number(y)),purs=db.purchases.filter(p=>yearOf(p.date)===Number(y));const income=pays.reduce((s,p)=>s+paymentGross(p),0),cost=purs.reduce((s,p)=>s+Number(p.total||0),0);
-  html2+=`<p>รายได้ ${money(income)} บาท | ต้นทุนซื้อ ${money(cost)} บาท | ส่วนต่าง ${money(income-cost)} บาท</p><table style="width:100%;border-collapse:collapse"><tr><th style="border:1px solid #ccc;padding:7px">JOB</th><th style="border:1px solid #ccc;padding:7px">งาน</th><th style="border:1px solid #ccc;padding:7px">รายได้</th><th style="border:1px solid #ccc;padding:7px">ต้นทุน</th><th style="border:1px solid #ccc;padding:7px">กำไร</th></tr>`;
-  js.forEach(j=>{const inc=pays.filter(p=>p.jobId===j.id).reduce((s,p)=>s+paymentGross(p),0),co=purs.filter(p=>p.jobId===j.id).reduce((s,p)=>s+Number(p.total||0),0);html2+=`<tr><td style="border:1px solid #ccc;padding:7px">${esc(j.jobNo)}</td><td style="border:1px solid #ccc;padding:7px">${esc(j.title)}</td><td style="border:1px solid #ccc;padding:7px;text-align:right">${money(inc)}</td><td style="border:1px solid #ccc;padding:7px;text-align:right">${money(co)}</td><td style="border:1px solid #ccc;padding:7px;text-align:right">${money(inc-co)}</td></tr>`});
+  const y=Number(document.getElementById('reportYear').value); const old=document.body.innerHTML;
+  const {js,pays,purs}=reportYearJobs(y);
+  let html2=`<div style="font-family:Arial,sans-serif;padding:25px"><h1>${esc(db.settings.companyName||'รายงานธุรกิจ')}</h1><h2>สรุปรายงานปี ${y}</h2>`;
+  const income=pays.reduce((s,p)=>s+paymentGross(p),0),cost=purs.reduce((s,p)=>s+Number(p.total||0),0);
+  html2+=`<p>รายได้ปี ${y}: ${money(income)} บาท | ต้นทุนซื้อปี ${y}: ${money(cost)} บาท | ส่วนต่างกระแสเงินสด: ${money(income-cost)} บาท</p><table style="width:100%;border-collapse:collapse"><tr><th style="border:1px solid #ccc;padding:7px">JOB</th><th style="border:1px solid #ccc;padding:7px">งาน</th><th style="border:1px solid #ccc;padding:7px">รายได้ (${y})</th><th style="border:1px solid #ccc;padding:7px">ต้นทุน (${y})</th><th style="border:1px solid #ccc;padding:7px">ส่วนต่าง (${y})</th><th style="border:1px solid #ccc;padding:7px">กำไรสะสมทั้งงาน</th></tr>`;
+  js.forEach(j=>{
+    const inc=pays.filter(p=>p.jobId===j.id).reduce((s,p)=>s+paymentGross(p),0),co=purs.filter(p=>p.jobId===j.id).reduce((s,p)=>s+Number(p.total||0),0);
+    if(!inc&&!co)return;
+    const allInc=db.payments.filter(p=>p.jobId===j.id).reduce((s,p)=>s+paymentGross(p),0),allCo=db.purchases.filter(p=>p.jobId===j.id).reduce((s,p)=>s+Number(p.total||0),0);
+    const cross=yearOf(j.date)!==y;
+    html2+=`<tr><td style="border:1px solid #ccc;padding:7px">${esc(j.jobNo)}${cross?` (เปิดปี ${yearOf(j.date)})`:''}</td><td style="border:1px solid #ccc;padding:7px">${esc(j.title)}</td><td style="border:1px solid #ccc;padding:7px;text-align:right">${money(inc)}</td><td style="border:1px solid #ccc;padding:7px;text-align:right">${money(co)}</td><td style="border:1px solid #ccc;padding:7px;text-align:right">${money(inc-co)}</td><td style="border:1px solid #ccc;padding:7px;text-align:right">${money(allInc-allCo)}</td></tr>`;
+  });
   html2+='</table></div>';document.body.innerHTML=html2;window.print();document.body.innerHTML=old;location.reload();
 }
 
