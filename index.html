@@ -263,6 +263,7 @@ html.dark #syncPill.danger{background:#450a0a;color:#fecaca;border-color:#dc2626
           </select>
           <select id="jobIncomeFilter" style="max-width:190px" onchange="renderJobs()"><option value="">ประเภทเงินได้: ทั้งหมด</option><option>40(1)</option><option>40(2)</option><option>40(3)</option><option>40(4)</option><option>40(5)</option><option>40(6)</option><option>40(7)</option><option>40(8)</option></select>
           <button id="jobStarFilterBtn" class="btn sm" type="button" onclick="toggleJobStarFilter()" title="แสดงเฉพาะงานที่ติดดาว">☆ เฉพาะติดดาว</button>
+          <button id="jobMissingWhtBtn" class="btn sm" type="button" onclick="toggleJobMissingWhtFilter()" title="แสดงเฉพาะงานที่รับเงินมีหัก ณ ที่จ่ายแต่ยังขาดไฟล์ใบหัก">⚠ ขาดใบหัก</button>
           <span class="spacer"></span><button class="btn primary" onclick="openJobModal()">＋ เพิ่ม JOB</button>
         </div>
         <div class="card table-wrap"><table><thead><tr><th>JOB</th><th>งาน</th><th>ลูกค้า</th><th>ประเภทเงินได้</th><th>หัก ณ ที่จ่าย</th><th>สถานะงาน</th><th class="num">มูลค่างาน</th><th class="num">ค้างรับ</th><th>สถานะการเงิน</th><th></th></tr></thead><tbody id="jobsTable"></tbody></table></div>
@@ -312,14 +313,14 @@ html.dark #syncPill.danger{background:#450a0a;color:#fecaca;border-color:#dc2626
 
       <!-- PAYMENTS -->
       <div class="page" id="page-payments">
-        <div class="toolbar"><input id="paymentSearch" placeholder="ค้นหา JOB / เลขเอกสาร / หมายเหตุ" style="max-width:380px" oninput="renderPayments()"><select id="paymentIncomeFilter" style="max-width:190px" onchange="renderPayments()"><option value="">ประเภทเงินได้: ทั้งหมด</option><option>40(1)</option><option>40(2)</option><option>40(3)</option><option>40(4)</option><option>40(5)</option><option>40(6)</option><option>40(7)</option><option>40(8)</option></select><span class="spacer"></span><button class="btn primary" onclick="openPaymentModal()">＋ บันทึกรับเงิน</button></div>
-        <div class="card table-wrap"><table><thead><tr><th>วันที่</th><th>JOB</th><th>เอกสาร</th><th>รับจริง</th><th>หัก ณ ที่จ่าย</th><th>ยอดรวม</th><th>วิธีรับเงิน</th><th></th></tr></thead><tbody id="paymentsTable"></tbody></table></div>
+        <div class="toolbar"><input id="paymentSearch" placeholder="ค้นหา JOB / เลขเอกสาร / หมายเหตุ" style="max-width:320px" oninput="renderPayments()"><select id="paymentIncomeFilter" style="max-width:180px" onchange="renderPayments()"><option value="">ประเภทเงินได้: ทั้งหมด</option><option>40(1)</option><option>40(2)</option><option>40(3)</option><option>40(4)</option><option>40(5)</option><option>40(6)</option><option>40(7)</option><option>40(8)</option></select><select id="paymentWhtFilter" style="max-width:190px" onchange="renderPayments()"><option value="">ใบหัก: ทั้งหมด</option><option value="missing">⚠ ขาดใบหัก ณ ที่จ่าย</option><option value="attached">✓ แนบใบหักแล้ว</option></select><span class="spacer"></span><button class="btn primary" onclick="openPaymentModal()">＋ บันทึกรับเงิน</button></div>
+        <div class="card table-wrap"><table><thead><tr><th>วันที่</th><th>JOB</th><th>เอกสาร</th><th class="num">รับจริง</th><th class="num">หัก ณ ที่จ่าย</th><th class="num">ยอดรวม</th><th>วิธีรับเงิน</th><th>ใบหัก ณ ที่จ่าย</th><th></th></tr></thead><tbody id="paymentsTable"></tbody></table></div>
       </div>
 
       <!-- PURCHASES -->
       <div class="page" id="page-purchases">
         <div class="toolbar"><input id="purchaseSearch" placeholder="ค้นหา PUR / JOB / Supplier" style="max-width:380px" oninput="renderPurchases()"><span class="spacer"></span><button class="btn primary" onclick="openPurchaseModal()">＋ บันทึกซื้อ</button></div>
-        <div class="card table-wrap"><table><thead><tr><th>เลขที่</th><th>วันที่</th><th>JOB</th><th>Supplier</th><th class="num">จำนวนรายการ</th><th class="num">รวม</th><th></th></tr></thead><tbody id="purchasesTable"></tbody></table></div>
+        <div class="card table-wrap"><table><thead><tr><th>เลขที่</th><th>วันที่</th><th>JOB</th><th>Supplier</th><th class="num">จำนวนรายการ</th><th class="num">รวม</th><th>ใบเสร็จ</th><th></th></tr></thead><tbody id="purchasesTable"></tbody></table></div>
       </div>
 
       <!-- ESTIMATES -->
@@ -807,12 +808,27 @@ function toggleJobStarFilter(){
   }
   renderJobs();
 }
+function jobWhtStatus(jobId){
+  const whtPays=db.payments.filter(p=>p.jobId===jobId&&paymentWht(p)>0);
+  if(!whtPays.length)return {needed:false,total:0,attached:0,missing:0};
+  const attached=whtPays.filter(p=>!!p.whtFileUrl).length;
+  return {needed:true,total:whtPays.length,attached,missing:whtPays.length-attached};
+}
+function toggleJobMissingWhtFilter(){
+  window._jobMissingWhtOnly=!window._jobMissingWhtOnly;
+  const b=document.getElementById('jobMissingWhtBtn');
+  if(b){
+    b.className='btn sm'+(window._jobMissingWhtOnly?' danger':'');
+    b.textContent=window._jobMissingWhtOnly?'⚠ แสดงเฉพาะขาดใบหัก':'⚠ ขาดใบหัก';
+  }
+  renderJobs();
+}
 function renderJobs(){
   const q=(document.getElementById('jobSearch')?.value||'').toLowerCase(), st=document.getElementById('jobStatusFilter')?.value||'', fs=document.getElementById('jobFinanceFilter')?.value||'', it=document.getElementById('jobIncomeFilter')?.value||'';
-  const rows=sortedJobs(db.jobs.filter(j=>{const f=jobFinancial(j.id);return (!window._jobStarOnly||j.starred)&&(!st||j.status===st)&&(!fs||f.status===fs)&&(!it||j.incomeType===it)&&(!q||`${j.jobNo} ${j.title} ${customerName(j.customerId)}`.toLowerCase().includes(q))}));
-  document.getElementById('jobsTable').innerHTML=rows.length?rows.map(j=>{const f=jobFinancial(j.id); const jobClass=jobStatusClass(j.status); return `<tr class="${j.starred?'starred-row':''}">
+  const rows=sortedJobs(db.jobs.filter(j=>{const f=jobFinancial(j.id),ws=jobWhtStatus(j.id);return (!window._jobStarOnly||j.starred)&&(!window._jobMissingWhtOnly||ws.missing>0)&&(!st||j.status===st)&&(!fs||f.status===fs)&&(!it||j.incomeType===it)&&(!q||`${j.jobNo} ${j.title} ${customerName(j.customerId)}`.toLowerCase().includes(q))}));
+  document.getElementById('jobsTable').innerHTML=rows.length?rows.map(j=>{const f=jobFinancial(j.id); const jobClass=jobStatusClass(j.status); const ws=jobWhtStatus(j.id); const whtBadge=ws.needed?(ws.missing>0?`<div style="margin-top:3px"><span class="badge danger">ขาดใบหัก ${ws.missing}/${ws.total}</span></div>`:`<div style="margin-top:3px"><span class="badge ok">ใบหักครบ</span></div>`):''; return `<tr class="${j.starred?'starred-row':''}">
     <td><div style="display:flex;align-items:center;gap:6px"><button type="button" onclick="toggleJobStar('${j.id}')" title="${j.starred?'ยกเลิกติดดาว':'ติดดาวงานนี้'}" style="border:0;background:transparent;font-size:18px;line-height:1;padding:0;color:${j.starred?'#f59e0b':'#d1d5db'}">${j.starred?'★':'☆'}</button><b>${esc(j.jobNo)}</b></div><div class="small muted">${esc(j.date)}</div></td><td>${esc(j.title)}</td><td>${esc(customerName(j.customerId))}<div class="small muted">${esc(contactName(j.contactId))} ${esc(contactPhone(j.contactId))}</div></td>
-    <td>${esc(j.incomeType)}</td><td>${j.withholdingEnabled?`<span class="badge warn">${Number(j.withholdingRate)}%</span>`:'-'}</td><td><span class="badge ${jobClass}">${esc(j.status)}</span></td><td class="num">${money(f.total)}</td><td class="num"><b>${money(f.receivable)}</b></td><td>${financeBadge(f)}</td>
+    <td>${esc(j.incomeType)}</td><td>${j.withholdingEnabled?`<span class="badge warn">${Number(j.withholdingRate)}%</span>`:'-'}${whtBadge}</td><td><span class="badge ${jobClass}">${esc(j.status)}</span></td><td class="num">${money(f.total)}</td><td class="num"><b>${money(f.receivable)}</b></td><td>${financeBadge(f)}</td>
     <td class="list-actions"><button class="btn sm" onclick="editJob('${j.id}')">แก้ไข</button><button class="btn sm" onclick="viewJob('${j.id}')">ดูงาน</button><button class="btn sm" onclick="deleteJob('${j.id}')">ลบ</button></td></tr>`}).join(''):'<tr><td colspan="10" class="empty">ยังไม่มี JOB</td></tr>';
 }
 function viewJob(id){
@@ -859,8 +875,8 @@ function viewJob(id){
       <div class="notice">คำนวณจาก <b>รายได้ที่รับชำระ (รวม WHT)</b> − <b>ต้นทุนซื้อจริง</b> โดยยังไม่รวมค่าแรงตัวเอง ค่าเดินทาง และค่าใช้จ่ายอื่นที่ไม่ได้อยู่ใน Purchase</div>
     </div>
     <div class="section-title" style="display:flex;justify-content:space-between;align-items:center">รายการรับเงิน (${pays.length})${jobFinancial(id).status==='paid'?'':`<button class="btn sm primary" onclick="closeModal();openPaymentModal(null,'','${id}')">＋ รับเงิน</button>`}</div>
-    <div class="table-wrap"><table><tr><th>วันที่</th><th>อ้างอิง / วิธี</th><th class="num">ยอดรับ</th><th class="num">WHT</th><th class="num">เงินรับจริง</th><th></th></tr>${[...pays].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(p.ref||'')} <span class="small muted">${esc(p.method||'')}${p.note?' • '+esc(p.note):''}</span></td><td class="num">${money(paymentGross(p))}</td><td class="num">${money(paymentWht(p))}</td><td class="num"><b>${money(paymentCash(p))}</b></td><td class="list-actions"><button class="btn sm" onclick="closeModal();openPaymentModal('${p.id}')">แก้ไข</button><button class="btn sm" onclick="deleteJobPayment('${p.id}','${id}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีรายการรับเงิน</td></tr>'}</table></div>
-    <div class="section-title">เอกสาร</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่</th><th>ยอด</th><th></th></tr>${docs.map(d=>`<tr><td>${esc(d.no)}</td><td>${esc(d.type)}</td><td>${esc(fmtDate(d.date))}</td><td class="num">${money(d.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewDocument('${d.id}','${id}')">ดู</button><button class="btn sm" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${id}')">แก้ไข</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button>${syncReady()?`<button class="btn sm ok" onclick="saveDocumentPDFToDrive('${d.id}','${id}')">☁ PDF</button>`:''}<button class="btn sm danger" onclick="deleteJobDocument('${d.id}','${id}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มีเอกสาร</td></tr>'}</table></div><div class="section-title">BOQ / จัดซื้อ</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>รายการ</th><th>ยอดต้นทุน</th><th></th></tr>${boqGroups(boq).map(g=>`<tr><td>${esc(g.no)}</td><td>BOQ</td><td>${g.items.length} รายการ</td><td class="num">${money(g.items.reduce((s,x)=>s+Number(x.costTotal||0),0))}</td><td class="list-actions"><button class="btn sm" onclick="viewBOQ('${g.id}','${id}')">ดู</button><button class="btn sm" onclick="boqEditFromJob('${g.items[0].id}','${id}')">แก้ไข</button><button class="btn sm" onclick="printBOQ('${g.id}','internal')">พิมพ์ภายใน</button><button class="btn sm" onclick="printBOQ('${g.id}','purchase')">พิมพ์จัดซื้อ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มี BOQ</td></tr>'}</table></div><div class="section-title">Purchase</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>วันที่</th><th>Supplier</th><th class="num">จำนวนรายการ</th><th class="num">ยอดซื้อ</th><th></th></tr>${purs.map(p=>`<tr><td><b>${esc(p.no)}</b></td><td>${esc(p.date)}</td><td>${esc(supplierName(p.supplierId))}</td><td class="num">${(p.items||[]).length}</td><td class="num">${money(p.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewPurchase('${p.id}','${id}')">ดู</button><button class="btn sm" onclick="closeModal();openPurchaseModal('${p.id}')">แก้ไข</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีรายการซื้อ</td></tr>'}</table></div>${estimateJobSection(id)}${jobDriveSection(id)}`,
+    <div class="table-wrap"><table><tr><th>วันที่</th><th>อ้างอิง / วิธี</th><th class="num">ยอดรับ</th><th class="num">WHT</th><th class="num">เงินรับจริง</th><th>ใบหัก ณ ที่จ่าย</th><th></th></tr>${[...pays].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(p=>{const needWht=paymentWht(p)>0;const whtCell=p.whtFileUrl?`<a class="badge ok" href="${esc(p.whtFileUrl)}" target="_blank" rel="noopener">📄 ดูใบหัก</a>`:(needWht?`<span class="badge danger">⚠ ขาดใบหัก</span>`:`<span class="muted small">-</span>`);return `<tr><td>${esc(p.date)}</td><td>${esc(p.ref||'')} <span class="small muted">${esc(p.method||'')}${p.note?' • '+esc(p.note):''}</span></td><td class="num">${money(paymentGross(p))}</td><td class="num">${money(paymentWht(p))}</td><td class="num"><b>${money(paymentCash(p))}</b></td><td>${whtCell}</td><td class="list-actions">${needWht&&syncReady()?`<button class="btn sm ${p.whtFileUrl?'':'warn'}" onclick="quickUploadPaymentWht('${p.id}','${id}')">${p.whtFileUrl?'เปลี่ยนไฟล์':'📎 แนบใบหัก'}</button>`:''}<button class="btn sm" onclick="closeModal();openPaymentModal('${p.id}')">แก้ไข</button><button class="btn sm" onclick="deleteJobPayment('${p.id}','${id}')">ลบ</button></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">ยังไม่มีรายการรับเงิน</td></tr>'}</table></div>
+    <div class="section-title">เอกสาร</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>วันที่</th><th>ยอด</th><th></th></tr>${docs.map(d=>`<tr><td>${esc(d.no)}</td><td>${esc(d.type)}</td><td>${esc(fmtDate(d.date))}</td><td class="num">${money(d.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewDocument('${d.id}','${id}')">ดู</button><button class="btn sm" onclick="openDocumentModal('${d.type}','${d.id}',null,'','${id}')">แก้ไข</button><button class="btn sm" onclick="printDocument('${d.id}')">พิมพ์</button>${syncReady()?`<button class="btn sm ok" onclick="saveDocumentPDFToDrive('${d.id}','${id}')">☁ PDF</button>`:''}<button class="btn sm danger" onclick="deleteJobDocument('${d.id}','${id}')">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มีเอกสาร</td></tr>'}</table></div><div class="section-title">BOQ / จัดซื้อ</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>ประเภท</th><th>รายการ</th><th>ยอดต้นทุน</th><th></th></tr>${boqGroups(boq).map(g=>`<tr><td>${esc(g.no)}</td><td>BOQ</td><td>${g.items.length} รายการ</td><td class="num">${money(g.items.reduce((s,x)=>s+Number(x.costTotal||0),0))}</td><td class="list-actions"><button class="btn sm" onclick="viewBOQ('${g.id}','${id}')">ดู</button><button class="btn sm" onclick="boqEditFromJob('${g.items[0].id}','${id}')">แก้ไข</button><button class="btn sm" onclick="printBOQ('${g.id}','internal')">พิมพ์ภายใน</button><button class="btn sm" onclick="printBOQ('${g.id}','purchase')">พิมพ์จัดซื้อ</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">ยังไม่มี BOQ</td></tr>'}</table></div><div class="section-title">Purchase</div><div class="table-wrap"><table><tr><th>เลขที่</th><th>วันที่</th><th>Supplier</th><th class="num">จำนวนรายการ</th><th class="num">ยอดซื้อ</th><th>ใบเสร็จ</th><th></th></tr>${purs.map(p=>{const recCell=p.receiptFileUrl?`<a class="badge ok" href="${esc(p.receiptFileUrl)}" target="_blank" rel="noopener">📄 ดูใบเสร็จ</a>`:`<span class="muted small">ยังไม่มี</span>`;return `<tr><td><b>${esc(p.no)}</b></td><td>${esc(p.date)}</td><td>${esc(supplierName(p.supplierId))}</td><td class="num">${(p.items||[]).length}</td><td class="num">${money(p.total)}</td><td>${recCell}</td><td class="list-actions">${syncReady()?`<button class="btn sm ${p.receiptFileUrl?'':'ok'}" onclick="quickUploadPurchaseReceipt('${p.id}','${id}')">${p.receiptFileUrl?'เปลี่ยนไฟล์':'📎 แนบใบเสร็จ'}</button>`:''}<button class="btn sm" onclick="viewPurchase('${p.id}','${id}')">ดู</button><button class="btn sm" onclick="closeModal();openPurchaseModal('${p.id}')">แก้ไข</button></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">ยังไม่มีรายการซื้อ</td></tr>'}</table></div>${estimateJobSection(id)}${jobDriveSection(id)}`,
     `<button class="btn" onclick="closeModal()">ปิด</button><button class="btn ${j.starred?'warn':''}" onclick="toggleJobStar('${j.id}',true)">${j.starred?'★ ติดดาวแล้ว':'☆ ติดดาว'}</button><button class="btn" onclick="closeModal();openDocumentModal('IV',null,'${id}',bestSourceDocument('IV','${id}',''))">＋ IV</button><button class="btn" onclick="closeModal();openDocumentModal('BL',null,'${id}',bestSourceDocument('BL','${id}',''))">＋ BL</button><button class="btn" onclick="closeModal();openDocumentModal('RE',null,'${id}',bestSourceDocument('RE','${id}',''))">＋ ใบเสร็จ</button><button class="btn" onclick="closeModal();openEstimateModal(null,'${id}')">＋ ประเมินราคา</button><button class="btn" onclick="closeModal();boqNewFromJob('${id}')">＋ BOQ</button>${jobFinancial(id).status==='paid'?'':`<button class="btn" onclick="closeModal();openPaymentModal(null,'','${id}')">＋ รับเงิน</button>`}<button class="btn" onclick="closeModal();openPurchaseModal(null,'${id}')">＋ Purchase</button><button class="btn primary" onclick="closeModal();openQuotationModal(null,'${id}')">＋ QT</button>`);
   window._jobDriveStack=[];if(syncReady()&&(j.driveFolderId||j.driveUrl))loadJobDriveFiles(id);
 }
@@ -1373,7 +1389,18 @@ function openPaymentModal(id=null,docId='',jobId=''){
     <div class="col-4"><label>เลขอ้างอิง / เลขรายการ<input id="fPayRef" value="${esc(p.ref||'')}"></label></div>
     <div class="col-4"><label>หมายเหตุ<input id="fPayNote" value="${esc(p.note||'')}"></label></div>
     <div class="col-12"><div class="summary-box"><div class="x"><div class="small muted">ยอดที่รับชำระ</div><div class="kpi" id="fPayGrossSummary">${money(gross)}</div></div><div class="x"><div class="small muted">หัก ณ ที่จ่าย</div><div class="kpi" id="fPayWhtSummary">${money(wht)}</div></div><div class="x"><div class="small muted">เงินรับจริง</div><div class="kpi" id="fPayCashSummary">${money(Math.max(0,gross-wht))}</div></div></div></div>
-    <div class="col-12"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="fPayReceipt" style="width:auto" ${p.createReceipt!==false?'checked':''}> สร้างใบเสร็จ RE อัตโนมัติเมื่อบันทึกการรับเงิน</label></div></div>
+    <div class="col-12"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="fPayReceipt" style="width:auto" ${p.createReceipt!==false?'checked':''}> สร้างใบเสร็จ RE อัตโนมัติเมื่อบันทึกการรับเงิน</label></div>
+    <div class="col-12" style="border-top:1px solid var(--line);padding-top:10px">
+      <label>ใบหัก ณ ที่จ่าย / 50 ทวิ (PDF หรือรูปสแกน)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="fPayWhtFileUrl" type="url" value="${esc(p.whtFileUrl||'')}" placeholder="ลิงก์ไฟล์ Google Drive (หรือกดอัปโหลดด้านขวา)" style="flex:1;min-width:220px">
+        <input type="hidden" id="fPayWhtFileId" value="${esc(p.whtFileId||'')}">
+        <input type="hidden" id="fPayWhtFileName" value="${esc(p.whtFileName||'')}">
+        ${syncReady()?`<label class="btn sm ok" style="margin:0;cursor:pointer">📎 อัปโหลด PDF<input type="file" accept="application/pdf,image/*" style="display:none" onchange="uploadModalAttachment(this.files[0],'wht','fPayJob','fPayWhtFileUrl','fPayWhtFileId','fPayWhtFileName','fPayWhtFileStatus')"></label>`:''}
+        ${p.whtFileUrl?`<a class="btn sm" href="${esc(p.whtFileUrl)}" target="_blank" rel="noopener">เปิดดู</a><button type="button" class="btn sm danger" onclick="clearModalAttachment('fPayWhtFileUrl','fPayWhtFileId','fPayWhtFileName','fPayWhtFileStatus')">เอาออก</button>`:''}
+      </div>
+      <div id="fPayWhtFileStatus" class="small muted" style="margin-top:4px">${p.whtFileName?'ไฟล์ที่แนบ: '+esc(p.whtFileName):''}</div>
+    </div></div>
     <div class="alert" style="margin-top:10px">ตัวอย่าง: ยอดงาน 10,000 บาท หัก ณ ที่จ่าย 3% = 300 บาท ดังนั้นเงินรับจริง = 9,700 บาท • ยอดคงเหลือจะลดจาก 10,000 บาท ไม่ใช่จาก 9,700 บาท</div>`,
     `<button class="btn" onclick="closeModal()">ยกเลิก</button><button class="btn primary" onclick="savePayment('${id||''}')">บันทึก</button>`);
 }
@@ -1398,12 +1425,12 @@ function savePayment(id){
   if(wht>gross){alert('หัก ณ ที่จ่ายมากกว่ายอดที่รับชำระไม่ได้');return}
   const payDoc=db.documents.find(d=>d.id===v('fPayDoc'));
   if(payDoc){const remain=docBalance(payDoc)+(id?paymentGross(db.payments.find(p=>p.id===id)||{}) : 0);if(gross>remain+0.009){alert('ยอดที่รับชำระมากกว่ายอดคงเหลือของเอกสาร');return}}
-  const x={id:id||uid('PAY'),date:v('fPayDate')||today(),docId:v('fPayDoc'),jobId:v('fPayJob'),grossAmount:gross,amount:Math.max(0,gross-wht),withholdingAmount:wht,method:v('fPayMethod'),ref:v('fPayRef'),note:v('fPayNote'),createReceipt:document.getElementById('fPayReceipt')?.checked!==false};
+  const x={id:id||uid('PAY'),date:v('fPayDate')||today(),docId:v('fPayDoc'),jobId:v('fPayJob'),grossAmount:gross,amount:Math.max(0,gross-wht),withholdingAmount:wht,method:v('fPayMethod'),ref:v('fPayRef'),note:v('fPayNote'),createReceipt:document.getElementById('fPayReceipt')?.checked!==false,whtFileUrl:v('fPayWhtFileUrl').trim(),whtFileId:v('fPayWhtFileId').trim(),whtFileName:v('fPayWhtFileName').trim()};
   const i=db.payments.findIndex(a=>a.id===x.id);if(i>=0)db.payments[i]=x;else db.payments.unshift(x);
   if(x.createReceipt && x.docId)createReceiptFromPayment(x);
   saveDB();clearModalDraft();closeModal(true);
 }
-function renderPayments(){const q=(document.getElementById('paymentSearch')?.value||'').toLowerCase();const it=document.getElementById('paymentIncomeFilter')?.value||'';const rows=db.payments.filter(p=>(!it||paymentIncomeType(p)===it)&&`${p.date} ${jobNo(p.jobId)} ${p.docId?db.documents.find(d=>d.id===p.docId)?.no:''} ${p.note}`.toLowerCase().includes(q));document.getElementById('paymentsTable').innerHTML=rows.length?rows.map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(jobNo(p.jobId))}<div class="small muted">${esc(jobName(p.jobId))}</div></td><td>${esc(p.docId?db.documents.find(d=>d.id===p.docId)?.no||'-':'-')}</td><td class="num">${money(p.amount)}</td><td class="num">${money(p.withholdingAmount)}</td><td class="num">${money(Number(p.amount)+Number(p.withholdingAmount))}</td><td>${esc(p.method||'-')}</td><td class="list-actions"><button class="btn sm" onclick="openPaymentModal('${p.id}')">แก้ไข</button><button class="btn sm" onclick="deletePayment('${p.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="8" class="empty">ยังไม่มีรายการรับเงิน</td></tr>'}
+function renderPayments(){const q=(document.getElementById('paymentSearch')?.value||'').toLowerCase();const it=document.getElementById('paymentIncomeFilter')?.value||'';const wf=document.getElementById('paymentWhtFilter')?.value||'';const rows=db.payments.filter(p=>{const need=paymentWht(p)>0;const wOk=!wf||(wf==='missing'&&need&&!p.whtFileUrl)||(wf==='attached'&&!!p.whtFileUrl);return (!it||paymentIncomeType(p)===it)&&wOk&&`${p.date} ${jobNo(p.jobId)} ${p.docId?db.documents.find(d=>d.id===p.docId)?.no:''} ${p.note}`.toLowerCase().includes(q)});document.getElementById('paymentsTable').innerHTML=rows.length?rows.map(p=>{const need=paymentWht(p)>0;const wCell=p.whtFileUrl?`<a class="badge ok" href="${esc(p.whtFileUrl)}" target="_blank" rel="noopener">📄 ดูใบหัก</a>`:(need?`<span class="badge danger">⚠ ขาดใบหัก</span>`:'<span class="muted small">-</span>');return `<tr><td>${esc(p.date)}</td><td>${esc(jobNo(p.jobId))}<div class="small muted">${esc(jobName(p.jobId))}</div></td><td>${esc(p.docId?db.documents.find(d=>d.id===p.docId)?.no||'-':'-')}</td><td class="num">${money(p.amount)}</td><td class="num">${money(p.withholdingAmount)}</td><td class="num">${money(Number(p.amount)+Number(p.withholdingAmount))}</td><td>${esc(p.method||'-')}</td><td>${wCell}</td><td class="list-actions">${need&&syncReady()?`<button class="btn sm ${p.whtFileUrl?'':'warn'}" onclick="quickUploadPaymentWht('${p.id}')">${p.whtFileUrl?'เปลี่ยน':'📎 แนบ'}</button>`:''}<button class="btn sm" onclick="openPaymentModal('${p.id}')">แก้ไข</button><button class="btn sm" onclick="deletePayment('${p.id}')">ลบ</button></td></tr>`}).join(''):'<tr><td colspan="9" class="empty">ยังไม่มีรายการรับเงิน</td></tr>'}
 function deleteJobPayment(pid,jobId){if(!confirm('ลบรายการรับเงิน?'))return;db.payments=db.payments.filter(x=>x.id!==pid);saveDB();closeModal(true);viewJob(jobId)}
 function deletePayment(id){if(confirm('ลบรายการรับเงิน?')){db.payments=db.payments.filter(x=>x.id!==id);saveDB()}}
 
@@ -1419,6 +1446,17 @@ function openPurchaseModal(id=null,jobId='',restore=null){
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" onclick="addPurItem()">＋ เพิ่มรายการ</button><button type="button" class="btn sm" onclick="purOpenBOQPanel()">ดึงจาก BOQ ของ JOB นี้</button></div>
     <div id="purBoqPanel"></div>
     <div class="summary-box"><div class="x"><div class="small muted">ต้นทุนรวม</div><div class="kpi" id="purTotal">0.00</div></div></div>
+    <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+      <label>ใบเสร็จซื้อของ / ใบกำกับภาษี (PDF หรือรูปสแกน)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="fPurRecFileUrl" type="url" value="${esc(p.receiptFileUrl||'')}" placeholder="ลิงก์ไฟล์ Google Drive (หรือกดอัปโหลดด้านขวา)" style="flex:1;min-width:220px">
+        <input type="hidden" id="fPurRecFileId" value="${esc(p.receiptFileId||'')}">
+        <input type="hidden" id="fPurRecFileName" value="${esc(p.receiptFileName||'')}">
+        ${syncReady()?`<label class="btn sm ok" style="margin:0;cursor:pointer">📎 อัปโหลด PDF<input type="file" accept="application/pdf,image/*" style="display:none" onchange="uploadModalAttachment(this.files[0],'receipt','fPurJob','fPurRecFileUrl','fPurRecFileId','fPurRecFileName','fPurRecFileStatus')"></label>`:''}
+        ${p.receiptFileUrl?`<a class="btn sm" href="${esc(p.receiptFileUrl)}" target="_blank" rel="noopener">เปิดดู</a><button type="button" class="btn sm danger" onclick="clearModalAttachment('fPurRecFileUrl','fPurRecFileId','fPurRecFileName','fPurRecFileStatus')">เอาออก</button>`:''}
+      </div>
+      <div id="fPurRecFileStatus" class="small muted" style="margin-top:4px">${p.receiptFileName?'ไฟล์ที่แนบ: '+esc(p.receiptFileName):''}</div>
+    </div>
     <label style="margin-top:12px">หมายเหตุ<textarea id="fPurNote">${esc(p.note||'')}</textarea></label>
     ${productDatalist('purProductsList')}${productValueDatalist('purUnitList','unit')}`,
     `<button class="btn" onclick="closeModal()">ยกเลิก</button><button class="btn primary" onclick="savePurchase('${id||''}')">บันทึก</button>`);
@@ -1482,7 +1520,7 @@ function savePurchase(id){let items=JSON.parse(JSON.stringify(window._purItems||
   const priceUpdates=items.filter(it=>it.productId&&it.updateMaster!==false&&Number(it.unitPrice)>0);
   items.forEach(it=>{delete it.updateMaster});
   if(!items.length){alert('กรุณาเพิ่มรายการซื้ออย่างน้อย 1 รายการ');return}
-  const total=items.reduce((s,x)=>s+Number(x.qty||0)*Number(x.unitPrice||0),0);const x={id:id||uid('PUR'),no:v('fPurNo')||nextNumber('PUR'),date:v('fPurDate')||today(),jobId:v('fPurJob'),supplierId:v('fPurSup'),items,total,note:v('fPurNote')};priceUpdates.forEach(it=>{const pr=db.products.find(a=>a.id===it.productId);if(pr)setProductCost(pr,Number(it.unitPrice),'ซื้อ '+x.no)});const i=db.purchases.findIndex(a=>a.id===x.id);if(i>=0)db.purchases[i]=x;else db.purchases.unshift(x);saveDB();clearModalDraft();closeModal(true)}
+  const total=items.reduce((s,x)=>s+Number(x.qty||0)*Number(x.unitPrice||0),0);const x={id:id||uid('PUR'),no:v('fPurNo')||nextNumber('PUR'),date:v('fPurDate')||today(),jobId:v('fPurJob'),supplierId:v('fPurSup'),items,total,note:v('fPurNote'),receiptFileUrl:v('fPurRecFileUrl').trim(),receiptFileId:v('fPurRecFileId').trim(),receiptFileName:v('fPurRecFileName').trim()};priceUpdates.forEach(it=>{const pr=db.products.find(a=>a.id===it.productId);if(pr)setProductCost(pr,Number(it.unitPrice),'ซื้อ '+x.no)});const i=db.purchases.findIndex(a=>a.id===x.id);if(i>=0)db.purchases[i]=x;else db.purchases.unshift(x);saveDB();clearModalDraft();closeModal(true)}
 // ================= ระบบอัปเดตราคา =================
 function closeInfoModal(){clearModalDraft();closeModal(true)}
 function setProductCost(p,cost,source){cost=Number(cost||0);if(Number(p.cost||0)===cost)return false;p.priceHistory=p.priceHistory||[];p.priceHistory.push({date:today(),from:Number(p.cost||0),to:cost,source:source||''});p.cost=cost;return true}
@@ -1511,12 +1549,13 @@ function openPriceSync(){const rows=[];db.products.forEach(p=>{const l=purLatest
     `<button class="btn" onclick="closeInfoModal()">ปิด</button>${rows.length?'<button class="btn primary" onclick="priceSyncApply()">อัปเดตที่เลือก</button>':''}`)}
 function priceSyncApply(){let n=0;(window._priceSyncRows||[]).forEach((r,k)=>{if(document.getElementById('psChk'+k)?.checked&&setProductCost(r.p,r.l.price,'ซื้อล่าสุด '+(r.l.no||'')))n++});if(!n){alert('ยังไม่ได้เลือกรายการ');return}saveDB();closeInfoModal();alert('อัปเดตต้นทุน '+n+' รายการแล้ว')}
 function purchaseItemLabel(it){const p=purProductInfo(it);const main=p.name||it.description||'-';const sub=[p.partNumber,p.manufacturer].filter(Boolean).join(' • ');return `<div><b>${esc(main)}</b>${sub?`<div class="small muted">${esc(sub)}</div>`:''}</div>`}
-function renderPurchases(){const q=(document.getElementById('purchaseSearch')?.value||'').toLowerCase();const rows=db.purchases.filter(p=>`${p.no} ${jobNo(p.jobId)} ${supplierName(p.supplierId)} ${(p.items||[]).map(i=>{const x=purProductInfo(i);return `${x.name} ${x.partNumber} ${x.manufacturer}`}).join(' ')}`.toLowerCase().includes(q));document.getElementById('purchasesTable').innerHTML=rows.length?rows.map(p=>`<tr><td><b>${esc(p.no)}</b></td><td>${esc(p.date)}</td><td>${esc(jobNo(p.jobId))}</td><td>${esc(supplierName(p.supplierId))}</td><td class="num">${(p.items||[]).length}</td><td class="num">${money(p.total)}</td><td class="list-actions"><button class="btn sm" onclick="viewPurchase('${p.id}')">ดู</button><button class="btn sm" onclick="openPurchaseModal('${p.id}')">แก้ไข</button><button class="btn sm" onclick="deletePurchase('${p.id}')">ลบ</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">ยังไม่มีรายการซื้อ</td></tr>'}
+function renderPurchases(){const q=(document.getElementById('purchaseSearch')?.value||'').toLowerCase();const rows=db.purchases.filter(p=>`${p.no} ${jobNo(p.jobId)} ${supplierName(p.supplierId)} ${(p.items||[]).map(i=>{const x=purProductInfo(i);return `${x.name} ${x.partNumber} ${x.manufacturer}`}).join(' ')}`.toLowerCase().includes(q));document.getElementById('purchasesTable').innerHTML=rows.length?rows.map(p=>{const rCell=p.receiptFileUrl?`<a class="badge ok" href="${esc(p.receiptFileUrl)}" target="_blank" rel="noopener">📄 ดูใบเสร็จ</a>`:'<span class="muted small">ยังไม่มี</span>';return `<tr><td><b>${esc(p.no)}</b></td><td>${esc(p.date)}</td><td>${esc(jobNo(p.jobId))}</td><td>${esc(supplierName(p.supplierId))}</td><td class="num">${(p.items||[]).length}</td><td class="num">${money(p.total)}</td><td>${rCell}</td><td class="list-actions">${syncReady()?`<button class="btn sm ${p.receiptFileUrl?'':'ok'}" onclick="quickUploadPurchaseReceipt('${p.id}')">${p.receiptFileUrl?'เปลี่ยน':'📎 แนบ'}</button>`:''}<button class="btn sm" onclick="viewPurchase('${p.id}')">ดู</button><button class="btn sm" onclick="openPurchaseModal('${p.id}')">แก้ไข</button><button class="btn sm" onclick="deletePurchase('${p.id}')">ลบ</button></td></tr>`}).join(''):'<tr><td colspan="8" class="empty">ยังไม่มีรายการซื้อ</td></tr>'}
 function viewPurchase(id,backJob=''){const p=db.purchases.find(x=>x.id===id);if(!p)return;const items=p.items||[];
   openModal('รายการซื้อ • '+(p.no||''),`
     <div class="form-grid"><div class="col-3"><div class="small muted">เลขที่</div><b>${esc(p.no)}</b></div><div class="col-3"><div class="small muted">วันที่</div><b>${esc(p.date||'-')}</b></div><div class="col-3"><div class="small muted">JOB</div><b>${esc(jobNo(p.jobId)||'-')}</b><div class="small muted">${esc(jobName(p.jobId)||'')}</div></div><div class="col-3"><div class="small muted">Supplier</div><b>${esc(supplierName(p.supplierId)||'-')}</b></div></div>
     <div class="section-title">รายการซื้อ (${items.length} รายการ)</div>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>ชื่ออุปกรณ์</th><th>รหัสอุปกรณ์</th><th>ยี่ห้อ</th><th class="num">Qty</th><th>หน่วย</th><th class="num">ราคา/หน่วย</th><th class="num">รวม</th></tr></thead><tbody>${items.map((it,i)=>{const x=purProductInfo(it);return `<tr><td>${i+1}</td><td><b>${esc(x.name||it.description||'-')}</b></td><td>${esc(x.partNumber||'-')}</td><td>${esc(x.manufacturer||'-')}</td><td class="num">${money(it.qty)}</td><td>${esc(it.unit||'-')}</td><td class="num">${money(it.unitPrice)}</td><td class="num">${money(Number(it.qty||0)*Number(it.unitPrice||0))}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">ไม่มีรายการ</td></tr>'}</tbody><tfoot><tr><td colspan="7" style="text-align:right"><b>รวมทั้งหมด</b></td><td class="num"><b>${money(p.total)}</b></td></tr></tfoot></table></div>
+    <div class="section-title">ใบเสร็จซื้อของ / ใบกำกับภาษี</div><div>${p.receiptFileUrl?`<a class="btn sm ok" href="${esc(p.receiptFileUrl)}" target="_blank" rel="noopener">📄 เปิดดู ${esc(p.receiptFileName||'ไฟล์ใบเสร็จ')}</a>`:'<span class="muted small">ยังไม่ได้แนบไฟล์ใบเสร็จ</span>'}${syncReady()?` <button class="btn sm" onclick="quickUploadPurchaseReceipt('${p.id}','${backJob||''}',true)">${p.receiptFileUrl?'เปลี่ยนไฟล์':'📎 อัปโหลด PDF'}</button>`:''}</div>
     ${p.note?`<div class="section-title">หมายเหตุ</div><div style="white-space:pre-wrap">${esc(p.note)}</div>`:''}`,
     `${backJob?`<button class="btn" onclick="closeInfoModal();viewJob('${backJob}')">← กลับไปที่ JOB</button>`:`<button class="btn" onclick="closeInfoModal()">ปิด</button>`}<button class="btn primary" onclick="closeInfoModal();openPurchaseModal('${p.id}')">แก้ไข</button>`)}
 function deletePurchase(id){if(confirm('ลบรายการซื้อ?')){db.purchases=db.purchases.filter(x=>x.id!==id);saveDB()}}
@@ -2413,6 +2452,80 @@ async function saveBOQPDFToDrive(groupId,mode='purchase'){
       window.open(res.fileUrl,'_blank');
     }
   }catch(e){alert('บันทึก BOQ PDF ลง Drive ไม่สำเร็จ: '+e.message)}
+}
+
+
+/* ===== แนบไฟล์ PDF ใบหัก ณ ที่จ่าย & ใบเสร็จซื้อของ ===== */
+function clearModalAttachment(urlId,idId,nameId,statusId){
+  if(document.getElementById(urlId))document.getElementById(urlId).value='';
+  if(document.getElementById(idId))document.getElementById(idId).value='';
+  if(document.getElementById(nameId))document.getElementById(nameId).value='';
+  const st=document.getElementById(statusId);if(st)st.textContent='นำไฟล์ออกแล้ว (กดบันทึกเพื่อยืนยัน)';
+}
+async function uploadModalAttachment(file,kind,jobSelectId,urlId,idId,nameId,statusId){
+  if(!file)return;
+  if(!syncReady()){alert('กรุณาตั้งค่า Apps Script URL และรหัสผ่านในหน้า Backup / Restore ก่อน');return}
+  if(file.size>25*1024*1024){alert('ไฟล์มีขนาดเกิน 25 MB');return}
+  const st=document.getElementById(statusId);
+  const jobId=v(jobSelectId)||'';
+  const j=db.jobs.find(x=>x.id===jobId);
+  const prefix=kind==='wht'?'WHT_':'RECEIPT_';
+  const fname=file.name.startsWith(prefix)?file.name:prefix+file.name;
+  if(st)st.textContent='⏳ กำลังอัปโหลดไฟล์เข้า Google Drive...';
+  try{
+    const base64=await fileToBase64(file);
+    const res=await gas({action:'drive_upload_file',...jobDriveParams(j),fileName:fname,mimeType:file.type||'application/pdf',base64});
+    if(j&&res.folderUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId}
+    if(document.getElementById(urlId))document.getElementById(urlId).value=res.fileUrl||'';
+    if(document.getElementById(idId))document.getElementById(idId).value=res.fileId||'';
+    if(document.getElementById(nameId))document.getElementById(nameId).value=res.fileName||fname;
+    if(st)st.innerHTML=`✅ อัปโหลด <b>${esc(res.fileName||fname)}</b> เรียบร้อย (กดบันทึกเพื่อผูกกับรายการ)`;
+    modalDirty=true;
+  }catch(e){
+    if(st)st.innerHTML=`⚠ อัปโหลดไม่สำเร็จ: ${esc(e.message)}`;
+  }
+}
+function pickSingleFile(accept='application/pdf,image/*'){
+  return new Promise(res=>{
+    const inp=document.createElement('input');inp.type='file';inp.accept=accept;
+    inp.onchange=()=>res(inp.files?.[0]||null);
+    inp.click();
+  });
+}
+async function quickUploadPaymentWht(payId,returnJobId=''){
+  if(!syncReady()){alert('กรุณาตั้งค่า Apps Script URL และรหัสผ่านในหน้า Backup / Restore ก่อน');return}
+  const p=db.payments.find(x=>x.id===payId);if(!p)return;
+  const file=await pickSingleFile();if(!file)return;
+  if(file.size>25*1024*1024){alert('ไฟล์มีขนาดเกิน 25 MB');return}
+  const j=db.jobs.find(x=>x.id===p.jobId);
+  const fname=`WHT_${j?j.jobNo+'_' : ''}${p.date||today()}_${file.name}`;
+  try{
+    const base64=await fileToBase64(file);
+    const res=await gas({action:'drive_upload_file',...jobDriveParams(j),fileName:fname,mimeType:file.type||'application/pdf',base64});
+    if(j&&res.folderUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId}
+    p.whtFileUrl=res.fileUrl||'';p.whtFileId=res.fileId||'';p.whtFileName=res.fileName||fname;
+    saveDB();
+    alert(`แนบใบหัก ณ ที่จ่าย (${p.whtFileName}) เรียบร้อยแล้ว`);
+    if(returnJobId)viewJob(returnJobId);
+  }catch(e){alert('อัปโหลดใบหัก ณ ที่จ่ายไม่สำเร็จ: '+e.message)}
+}
+async function quickUploadPurchaseReceipt(purId,returnJobId='',reopenPurchase=false){
+  if(!syncReady()){alert('กรุณาตั้งค่า Apps Script URL และรหัสผ่านในหน้า Backup / Restore ก่อน');return}
+  const p=db.purchases.find(x=>x.id===purId);if(!p)return;
+  const file=await pickSingleFile();if(!file)return;
+  if(file.size>25*1024*1024){alert('ไฟล์มีขนาดเกิน 25 MB');return}
+  const j=db.jobs.find(x=>x.id===p.jobId);
+  const fname=`RECEIPT_${p.no||'PUR'}_${file.name}`;
+  try{
+    const base64=await fileToBase64(file);
+    const res=await gas({action:'drive_upload_file',...jobDriveParams(j),fileName:fname,mimeType:file.type||'application/pdf',base64});
+    if(j&&res.folderUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId}
+    p.receiptFileUrl=res.fileUrl||'';p.receiptFileId=res.fileId||'';p.receiptFileName=res.fileName||fname;
+    saveDB();
+    alert(`แนบใบเสร็จซื้อของ (${p.receiptFileName}) เรียบร้อยแล้ว`);
+    if(reopenPurchase)viewPurchase(purId,returnJobId);
+    else if(returnJobId)viewJob(returnJobId);
+  }catch(e){alert('อัปโหลดใบเสร็จไม่สำเร็จ: '+e.message)}
 }
 
 function init(){
