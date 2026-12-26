@@ -26,12 +26,15 @@ function doPost(e){T0=Date.now();const lock=LockService.getScriptLock();
       const file=target.createFile(blob);
       return out({ok:true,folderId:rootJob.getId(),folderUrl:rootJob.getUrl(),fileId:file.getId(),fileUrl:file.getUrl(),fileName:file.getName()})}
     if(q.action==='drive_upload_file'){
-      const rootJob=ensureJobFolder(q),target=targetSubFolder(rootJob,q.subFolderId);
+      const rootJob=ensureJobFolder(q);
+      let target=targetSubFolder(rootJob,q.subFolderId);
+      if(q.subFolderName)target=getOrCreateFolder(target,cleanName(q.subFolderName));
       const fname=cleanName(q.fileName||'file');
       const bytes=Utilities.base64Decode(String(q.base64||''));
       const blob=Utilities.newBlob(bytes,q.mimeType||'application/octet-stream',fname);
       const file=target.createFile(blob);
-      return out({ok:true,folderId:rootJob.getId(),folderUrl:rootJob.getUrl(),fileId:file.getId(),fileUrl:file.getUrl(),fileName:file.getName(),folders:listSubFolders(target),files:listFolderFiles(target)})}
+      if(q.replaceFileId){try{const oldId=parseFolderId(q.replaceFileId);if(oldId&&oldId!==file.getId())DriveApp.getFileById(oldId).setTrashed(true)}catch(e){}}
+      return out({ok:true,folderId:rootJob.getId(),folderUrl:rootJob.getUrl(),subFolderId:target.getId(),subFolderUrl:target.getUrl(),fileId:file.getId(),fileUrl:file.getUrl(),fileName:file.getName(),folders:listSubFolders(target),files:listFolderFiles(target)})}
     if(q.action==='drive_trash_file'){
       const file=DriveApp.getFileById(parseFolderId(q.fileId));file.setTrashed(true);
       return out({ok:true})}

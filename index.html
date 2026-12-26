@@ -1396,7 +1396,7 @@ function openPaymentModal(id=null,docId='',jobId=''){
         <input id="fPayWhtFileUrl" type="url" value="${esc(p.whtFileUrl||'')}" placeholder="ลิงก์ไฟล์ Google Drive (หรือกดอัปโหลดด้านขวา)" style="flex:1;min-width:220px">
         <input type="hidden" id="fPayWhtFileId" value="${esc(p.whtFileId||'')}">
         <input type="hidden" id="fPayWhtFileName" value="${esc(p.whtFileName||'')}">
-        ${syncReady()?`<label class="btn sm ok" style="margin:0;cursor:pointer">📎 อัปโหลด PDF<input type="file" accept="application/pdf,image/*" style="display:none" onchange="uploadModalAttachment(this.files[0],'wht','fPayJob','fPayWhtFileUrl','fPayWhtFileId','fPayWhtFileName','fPayWhtFileStatus')"></label>`:''}
+        ${syncReady()?`<label class="btn sm ok" style="margin:0;cursor:pointer">📎 อัปโหลด รูป/PDF<input type="file" accept="application/pdf,image/*" style="display:none" onchange="uploadModalAttachment(this.files[0],'wht','fPayJob','fPayWhtFileUrl','fPayWhtFileId','fPayWhtFileName','fPayWhtFileStatus')"></label>`:''}
         ${p.whtFileUrl?`<a class="btn sm" href="${esc(p.whtFileUrl)}" target="_blank" rel="noopener">เปิดดู</a><button type="button" class="btn sm danger" onclick="clearModalAttachment('fPayWhtFileUrl','fPayWhtFileId','fPayWhtFileName','fPayWhtFileStatus')">เอาออก</button>`:''}
       </div>
       <div id="fPayWhtFileStatus" class="small muted" style="margin-top:4px">${p.whtFileName?'ไฟล์ที่แนบ: '+esc(p.whtFileName):''}</div>
@@ -1452,7 +1452,7 @@ function openPurchaseModal(id=null,jobId='',restore=null){
         <input id="fPurRecFileUrl" type="url" value="${esc(p.receiptFileUrl||'')}" placeholder="ลิงก์ไฟล์ Google Drive (หรือกดอัปโหลดด้านขวา)" style="flex:1;min-width:220px">
         <input type="hidden" id="fPurRecFileId" value="${esc(p.receiptFileId||'')}">
         <input type="hidden" id="fPurRecFileName" value="${esc(p.receiptFileName||'')}">
-        ${syncReady()?`<label class="btn sm ok" style="margin:0;cursor:pointer">📎 อัปโหลด PDF<input type="file" accept="application/pdf,image/*" style="display:none" onchange="uploadModalAttachment(this.files[0],'receipt','fPurJob','fPurRecFileUrl','fPurRecFileId','fPurRecFileName','fPurRecFileStatus')"></label>`:''}
+        ${syncReady()?`<label class="btn sm ok" style="margin:0;cursor:pointer">📎 อัปโหลด รูป/PDF<input type="file" accept="application/pdf,image/*" style="display:none" onchange="uploadModalAttachment(this.files[0],'receipt','fPurJob','fPurRecFileUrl','fPurRecFileId','fPurRecFileName','fPurRecFileStatus')"></label>`:''}
         ${p.receiptFileUrl?`<a class="btn sm" href="${esc(p.receiptFileUrl)}" target="_blank" rel="noopener">เปิดดู</a><button type="button" class="btn sm danger" onclick="clearModalAttachment('fPurRecFileUrl','fPurRecFileId','fPurRecFileName','fPurRecFileStatus')">เอาออก</button>`:''}
       </div>
       <div id="fPurRecFileStatus" class="small muted" style="margin-top:4px">${p.receiptFileName?'ไฟล์ที่แนบ: '+esc(p.receiptFileName):''}</div>
@@ -1555,7 +1555,7 @@ function viewPurchase(id,backJob=''){const p=db.purchases.find(x=>x.id===id);if(
     <div class="form-grid"><div class="col-3"><div class="small muted">เลขที่</div><b>${esc(p.no)}</b></div><div class="col-3"><div class="small muted">วันที่</div><b>${esc(p.date||'-')}</b></div><div class="col-3"><div class="small muted">JOB</div><b>${esc(jobNo(p.jobId)||'-')}</b><div class="small muted">${esc(jobName(p.jobId)||'')}</div></div><div class="col-3"><div class="small muted">Supplier</div><b>${esc(supplierName(p.supplierId)||'-')}</b></div></div>
     <div class="section-title">รายการซื้อ (${items.length} รายการ)</div>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>ชื่ออุปกรณ์</th><th>รหัสอุปกรณ์</th><th>ยี่ห้อ</th><th class="num">Qty</th><th>หน่วย</th><th class="num">ราคา/หน่วย</th><th class="num">รวม</th></tr></thead><tbody>${items.map((it,i)=>{const x=purProductInfo(it);return `<tr><td>${i+1}</td><td><b>${esc(x.name||it.description||'-')}</b></td><td>${esc(x.partNumber||'-')}</td><td>${esc(x.manufacturer||'-')}</td><td class="num">${money(it.qty)}</td><td>${esc(it.unit||'-')}</td><td class="num">${money(it.unitPrice)}</td><td class="num">${money(Number(it.qty||0)*Number(it.unitPrice||0))}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">ไม่มีรายการ</td></tr>'}</tbody><tfoot><tr><td colspan="7" style="text-align:right"><b>รวมทั้งหมด</b></td><td class="num"><b>${money(p.total)}</b></td></tr></tfoot></table></div>
-    <div class="section-title">ใบเสร็จซื้อของ / ใบกำกับภาษี</div><div>${p.receiptFileUrl?`<a class="btn sm ok" href="${esc(p.receiptFileUrl)}" target="_blank" rel="noopener">📄 เปิดดู ${esc(p.receiptFileName||'ไฟล์ใบเสร็จ')}</a>`:'<span class="muted small">ยังไม่ได้แนบไฟล์ใบเสร็จ</span>'}${syncReady()?` <button class="btn sm" onclick="quickUploadPurchaseReceipt('${p.id}','${backJob||''}',true)">${p.receiptFileUrl?'เปลี่ยนไฟล์':'📎 อัปโหลด PDF'}</button>`:''}</div>
+    <div class="section-title">ใบเสร็จซื้อของ / ใบกำกับภาษี</div><div>${p.receiptFileUrl?`<a class="btn sm ok" href="${esc(p.receiptFileUrl)}" target="_blank" rel="noopener">📄 เปิดดู ${esc(p.receiptFileName||'ไฟล์ใบเสร็จ')}</a>`:'<span class="muted small">ยังไม่ได้แนบไฟล์ใบเสร็จ</span>'}${syncReady()?` <button class="btn sm" onclick="quickUploadPurchaseReceipt('${p.id}','${backJob||''}',true)">${p.receiptFileUrl?'เปลี่ยนไฟล์':'📎 อัปโหลด รูป/PDF'}</button>`:''}</div>
     ${p.note?`<div class="section-title">หมายเหตุ</div><div style="white-space:pre-wrap">${esc(p.note)}</div>`:''}`,
     `${backJob?`<button class="btn" onclick="closeInfoModal();viewJob('${backJob}')">← กลับไปที่ JOB</button>`:`<button class="btn" onclick="closeInfoModal()">ปิด</button>`}<button class="btn primary" onclick="closeInfoModal();openPurchaseModal('${p.id}')">แก้ไข</button>`)}
 function deletePurchase(id){if(confirm('ลบรายการซื้อ?')){db.purchases=db.purchases.filter(x=>x.id!==id);saveDB()}}
@@ -2455,7 +2455,8 @@ async function saveBOQPDFToDrive(groupId,mode='purchase'){
 }
 
 
-/* ===== แนบไฟล์ PDF ใบหัก ณ ที่จ่าย & ใบเสร็จซื้อของ ===== */
+/* ===== แนบไฟล์ รูป/PDF ใบหัก ณ ที่จ่าย & ใบเสร็จซื้อของ (แยกโฟลเดอร์ + กันไฟล์ซ้ำ) ===== */
+let _attachBusy=false;
 function clearModalAttachment(urlId,idId,nameId,statusId){
   if(document.getElementById(urlId))document.getElementById(urlId).value='';
   if(document.getElementById(idId))document.getElementById(idId).value='';
@@ -2463,27 +2464,32 @@ function clearModalAttachment(urlId,idId,nameId,statusId){
   const st=document.getElementById(statusId);if(st)st.textContent='นำไฟล์ออกแล้ว (กดบันทึกเพื่อยืนยัน)';
 }
 async function uploadModalAttachment(file,kind,jobSelectId,urlId,idId,nameId,statusId){
-  if(!file)return;
+  if(!file||_attachBusy)return;
   if(!syncReady()){alert('กรุณาตั้งค่า Apps Script URL และรหัสผ่านในหน้า Backup / Restore ก่อน');return}
   if(file.size>25*1024*1024){alert('ไฟล์มีขนาดเกิน 25 MB');return}
+  _attachBusy=true;
   const st=document.getElementById(statusId);
   const jobId=v(jobSelectId)||'';
   const j=db.jobs.find(x=>x.id===jobId);
-  const prefix=kind==='wht'?'WHT_':'RECEIPT_';
-  const fname=file.name.startsWith(prefix)?file.name:prefix+file.name;
-  if(st)st.textContent='⏳ กำลังอัปโหลดไฟล์เข้า Google Drive...';
+  const isWht=kind==='wht';
+  const subFolderName=isWht?'ใบหัก ณ ที่จ่าย':'ใบเสร็จซื้อของ';
+  const oldFileId=v(idId)||'';
+  const prefix=isWht?'WHT_':'RECEIPT_';
+  const cleanOrig=file.name.replace(/^(WHT_|RECEIPT_)/i,'');
+  const fname=`${prefix}${j?j.jobNo+'_':''}${cleanOrig}`;
+  if(st)st.textContent=`⏳ กำลังอัปโหลดเข้าโฟลเดอร์ "${subFolderName}"...`;
   try{
     const base64=await fileToBase64(file);
-    const res=await gas({action:'drive_upload_file',...jobDriveParams(j),fileName:fname,mimeType:file.type||'application/pdf',base64});
+    const res=await gas({action:'drive_upload_file',...jobDriveParams(j),subFolderName,replaceFileId:oldFileId,fileName:fname,mimeType:file.type||'application/octet-stream',base64});
     if(j&&res.folderUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId}
     if(document.getElementById(urlId))document.getElementById(urlId).value=res.fileUrl||'';
     if(document.getElementById(idId))document.getElementById(idId).value=res.fileId||'';
     if(document.getElementById(nameId))document.getElementById(nameId).value=res.fileName||fname;
-    if(st)st.innerHTML=`✅ อัปโหลด <b>${esc(res.fileName||fname)}</b> เรียบร้อย (กดบันทึกเพื่อผูกกับรายการ)`;
+    if(st)st.innerHTML=`✅ อัปโหลด <b>${esc(res.fileName||fname)}</b> เข้าโฟลเดอร์ <b>${esc(subFolderName)}</b> เรียบร้อย (กดบันทึกเพื่อผูกกับรายการ)`;
     modalDirty=true;
   }catch(e){
     if(st)st.innerHTML=`⚠ อัปโหลดไม่สำเร็จ: ${esc(e.message)}`;
-  }
+  }finally{_attachBusy=false}
 }
 function pickSingleFile(accept='application/pdf,image/*'){
   return new Promise(res=>{
@@ -2493,41 +2499,50 @@ function pickSingleFile(accept='application/pdf,image/*'){
   });
 }
 async function quickUploadPaymentWht(payId,returnJobId=''){
+  if(_attachBusy)return;
   if(!syncReady()){alert('กรุณาตั้งค่า Apps Script URL และรหัสผ่านในหน้า Backup / Restore ก่อน');return}
   const p=db.payments.find(x=>x.id===payId);if(!p)return;
   const file=await pickSingleFile();if(!file)return;
   if(file.size>25*1024*1024){alert('ไฟล์มีขนาดเกิน 25 MB');return}
+  _attachBusy=true;
   const j=db.jobs.find(x=>x.id===p.jobId);
-  const fname=`WHT_${j?j.jobNo+'_' : ''}${p.date||today()}_${file.name}`;
+  const subFolderName='ใบหัก ณ ที่จ่าย';
+  const cleanOrig=file.name.replace(/^(WHT_|RECEIPT_)/i,'');
+  const fname=`WHT_${j?j.jobNo+'_':''}${p.date||today()}_${cleanOrig}`;
   try{
     const base64=await fileToBase64(file);
-    const res=await gas({action:'drive_upload_file',...jobDriveParams(j),fileName:fname,mimeType:file.type||'application/pdf',base64});
+    const res=await gas({action:'drive_upload_file',...jobDriveParams(j),subFolderName,replaceFileId:p.whtFileId||'',fileName:fname,mimeType:file.type||'application/octet-stream',base64});
     if(j&&res.folderUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId}
     p.whtFileUrl=res.fileUrl||'';p.whtFileId=res.fileId||'';p.whtFileName=res.fileName||fname;
     saveDB();
-    alert(`แนบใบหัก ณ ที่จ่าย (${p.whtFileName}) เรียบร้อยแล้ว`);
+    alert(`แนบใบหัก ณ ที่จ่าย (${p.whtFileName}) ในโฟลเดอร์ "${subFolderName}" เรียบร้อยแล้ว`);
     if(returnJobId)viewJob(returnJobId);
   }catch(e){alert('อัปโหลดใบหัก ณ ที่จ่ายไม่สำเร็จ: '+e.message)}
+  finally{_attachBusy=false}
 }
 async function quickUploadPurchaseReceipt(purId,returnJobId='',reopenPurchase=false){
+  if(_attachBusy)return;
   if(!syncReady()){alert('กรุณาตั้งค่า Apps Script URL และรหัสผ่านในหน้า Backup / Restore ก่อน');return}
   const p=db.purchases.find(x=>x.id===purId);if(!p)return;
   const file=await pickSingleFile();if(!file)return;
   if(file.size>25*1024*1024){alert('ไฟล์มีขนาดเกิน 25 MB');return}
+  _attachBusy=true;
   const j=db.jobs.find(x=>x.id===p.jobId);
-  const fname=`RECEIPT_${p.no||'PUR'}_${file.name}`;
+  const subFolderName='ใบเสร็จซื้อของ';
+  const cleanOrig=file.name.replace(/^(WHT_|RECEIPT_)/i,'');
+  const fname=`RECEIPT_${p.no||'PUR'}_${cleanOrig}`;
   try{
     const base64=await fileToBase64(file);
-    const res=await gas({action:'drive_upload_file',...jobDriveParams(j),fileName:fname,mimeType:file.type||'application/pdf',base64});
+    const res=await gas({action:'drive_upload_file',...jobDriveParams(j),subFolderName,replaceFileId:p.receiptFileId||'',fileName:fname,mimeType:file.type||'application/octet-stream',base64});
     if(j&&res.folderUrl){j.driveUrl=res.folderUrl;j.driveFolderId=res.folderId}
     p.receiptFileUrl=res.fileUrl||'';p.receiptFileId=res.fileId||'';p.receiptFileName=res.fileName||fname;
     saveDB();
-    alert(`แนบใบเสร็จซื้อของ (${p.receiptFileName}) เรียบร้อยแล้ว`);
+    alert(`แนบใบเสร็จซื้อของ (${p.receiptFileName}) ในโฟลเดอร์ "${subFolderName}" เรียบร้อยแล้ว`);
     if(reopenPurchase)viewPurchase(purId,returnJobId);
     else if(returnJobId)viewJob(returnJobId);
   }catch(e){alert('อัปโหลดใบเสร็จไม่สำเร็จ: '+e.message)}
+  finally{_attachBusy=false}
 }
-
 function init(){
   applyTheme(document.documentElement.classList.contains('dark'));
   localStorage.removeItem('abm_v3_5_modal_draft');
