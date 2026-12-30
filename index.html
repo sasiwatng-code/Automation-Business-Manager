@@ -2149,6 +2149,8 @@ function buildDocumentPrintHTML(id,autoPrint=true){
   const rows=(d.items||[]).map((it,i)=>`<tr><td>${i+1}</td><td><b>${esc(it.description||'-')}</b>${it.detail?`<div style="white-space:pre-wrap;color:#555;margin-top:3px;font-size:11px">${esc(it.detail)}</div>`:''}</td><td style="text-align:right">${money(it.qty)}</td><td>${esc(it.unit)}</td><td style="text-align:right">${money(it.unitPrice)}</td><td style="text-align:right">${money(Number(it.qty)*Number(it.unitPrice))}</td></tr>`).join('');
   const wht=d.withholdingEnabled?Number(d.withholdingAmount||0):0;
   const bankInfo=(s.bank||s.account)?`<div class="box"><b>ช่องทางชำระเงิน</b><div style="margin-top:4px;font-size:13px">ธนาคาร ${esc(s.bank||'-')} • เลขบัญชี <b>${esc(s.account||'-')}</b>${(s.accountName||s.companyName)?` • ชื่อบัญชี ${esc(s.accountName||s.companyName)}`:''}</div></div>`:'';
+  const signMap={QT:['ผู้จัดทำ','ผู้อนุมัติ'],IV:['ผู้จัดทำ','ผู้รับเอกสาร'],BL:['ผู้วางบิล','ผู้รับวางบิล'],RE:['ผู้รับเงิน','ผู้ชำระเงิน']};
+  const [signLeft,signRight]=signMap[d.type]||['ผู้จัดทำ','ผู้อนุมัติ'];
   const hdr=hfImg("header"),ftr=hfImg("footer");
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(d.no)}</title><style>
   @page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Arial,Tahoma,sans-serif;color:#111;margin:0}
@@ -2168,7 +2170,7 @@ function buildDocumentPrintHTML(id,autoPrint=true){
   </div>
   <div class="doc-print-footer">
   ${bankInfo}<div class="box"><b>หมายเหตุ</b><div style="min-height:28px;white-space:pre-wrap">${esc(d.notes||s.docNote||'')}</div></div>
-  <div class="sign"><div>ลงชื่อ ____________________<br>ผู้จัดทำ/ผู้รับเงิน</div><div>ลงชื่อ ____________________<br>ผู้อนุมัติ/ผู้ชำระเงิน</div></div>
+  <div class="sign"><div>ลงชื่อ ____________________<br>${signLeft}</div><div>ลงชื่อ ____________________<br>${signRight}</div></div>
   ${ftr}</div></div>${autoPrint?'<script>window.onload=()=>{window.print()}<\/script>':''}</body></html>`;
 }
 function printDocument(id){
